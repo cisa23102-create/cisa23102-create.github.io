@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>非同期コミュニケーション協力ゲーム α版</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Firebase SDK (Compat版) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -66,7 +68,7 @@
       display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;
       background: #090d16; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); flex-wrap: wrap;
     }
-    .pl2-tab-group { display: flex; align-items: center; gap: 8px; }
+    .pl2-tab-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .tab-btn.active {
       background: var(--accent); color: #000; font-weight: bold;
       box-shadow: 0 0 10px var(--accent-glow);
@@ -78,7 +80,7 @@
 
     .chat-section {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px;
+      display: flex; flex-direction: column; gap: 10px; align-self: start;
     }
     .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .refresh-btn {
@@ -93,7 +95,7 @@
     
     .chat-log {
       background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 10px;
-      display: flex; flex-direction: column; gap: 6px; overflow-y: auto; height: 380px;
+      display: flex; flex-direction: column; gap: 6px; overflow-y: auto; height: 420px;
     }
 
     .chat-msg {
@@ -102,7 +104,6 @@
     }
     .chat-msg.mine { border-left-color: var(--green); }
     .chat-msg.system { border-left-color: var(--yellow); background: rgba(234, 179, 8, 0.15); font-weight: bold; }
-    .chat-msg .sender { color: var(--text-muted); font-size: 0.75rem; margin-right: 4px; }
 
     .chat-input-area { display: flex; flex-direction: column; gap: 6px; }
     .input-row { display: flex; gap: 6px; }
@@ -113,31 +114,23 @@
     .send-btn { background: var(--accent); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
     .char-counter { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
 
-    .memo-section {
-      margin-top: 6px; border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 4px;
-    }
-    .memo-header { font-size: 0.8rem; font-weight: bold; color: var(--text-muted); display: flex; justify-content: space-between; }
-    .memo-textarea {
-      background: #090d16; border: 1px solid var(--border); color: var(--text); padding: 8px;
-      border-radius: 4px; font-size: 0.85rem; height: 100px; resize: vertical; width: 100%;
-    }
-
+    /* マニュアル常時閲覧カード */
     .integrated-manual-card {
-      background: #090d16; border: 2px solid var(--accent); border-radius: 8px; padding: 18px; margin-bottom: 12px;
+      background: #090d16; border: 2px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;
     }
     .integrated-manual-header {
-      font-weight: bold; font-size: 1.1rem; color: var(--accent); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
+      font-weight: bold; font-size: 1rem; color: var(--accent);
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none;
     }
     .integrated-manual-body {
-      font-size: 0.9rem; line-height: 1.7; color: var(--text); background: #1e293b; padding: 16px; border-radius: 6px;
+      font-size: 0.88rem; line-height: 1.65; color: var(--text); background: #1e293b; padding: 14px; border-radius: 6px; margin-top: 10px;
     }
     .manual-step-item {
-      margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px dashed var(--border);
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--border);
     }
     .manual-step-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
     .manual-step-tag {
-      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; margin-bottom: 4px;
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; margin-bottom: 4px;
     }
 
     .modules-section { display: flex; flex-direction: column; gap: 12px; }
@@ -146,7 +139,7 @@
       background: #090d16; border: 1px solid var(--yellow); border-radius: 8px; padding: 12px 14px;
       display: flex; flex-direction: column; gap: 8px;
     }
-    .otp-panel-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: bold; color: var(--yellow); }
+    .otp-panel-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: bold; color: var(--yellow); flex-wrap: wrap; gap: 6px; }
     .otp-items-container { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
     .otp-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
     .otp-badge {
@@ -170,10 +163,6 @@
       border-color: var(--yellow) !important;
       box-shadow: 0 0 16px rgba(234, 179, 8, 0.45) !important;
     }
-    .active-tab-glow {
-      border-color: var(--accent) !important;
-      box-shadow: 0 0 16px var(--accent-glow) !important;
-    }
 
     .card-header {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
@@ -195,27 +184,26 @@
 
     .step1-box { display: flex; gap: 14px; align-items: center; }
     .hover-sensor {
-      min-width: 80px; height: 80px; padding: 0 8px; background: #090d16; border: 2px dashed var(--border); border-radius: 8px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+      min-width: 84px; height: 84px; padding: 0 8px; background: #090d16; border: 2px dashed var(--border); border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none;
     }
-    .hover-sensor:hover { border-color: var(--accent); background: var(--accent-glow); }
+    .hover-sensor:hover, .hover-sensor:active { border-color: var(--accent); background: var(--accent-glow); }
     .sensor-secret { display: none; text-align: center; }
-    .hover-sensor:hover .sensor-secret { display: block; }
-    .hover-sensor:hover .sensor-placeholder { display: none; }
-    .secret-symbol { font-size: 2.2rem; line-height: 1; }
-    .secret-color { font-size: 0.75rem; font-weight: bold; margin-top: 4px; }
+    .hover-sensor:hover .sensor-secret, .hover-sensor:active .sensor-secret { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .hover-sensor:hover .sensor-placeholder, .hover-sensor:active .sensor-placeholder { display: none; }
+    .secret-color { font-size: 0.78rem; font-weight: bold; margin-top: 4px; }
     .secret-num { font-size: 1.6rem; font-family: monospace; font-weight: bold; color: var(--yellow); }
 
-    .step2-box { background: #090d16; padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem; }
-    .matrix-container { overflow-x: auto; margin-top: 8px; }
-    .matrix-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; }
-    .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 6px 4px; min-width: 58px; }
+    .step2-box { background: #090d16; padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem; overflow-x: auto; }
+    .matrix-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; margin-top: 6px; }
+    .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 6px 4px; min-width: 60px; }
     .matrix-table th { background: #1e293b; color: var(--text-muted); font-size: 0.75rem; }
     .matrix-table .corner-header { background: #0b1329; color: var(--accent); font-weight: bold; }
-    .matrix-table .row-header { background: #1e293b; font-weight: bold; font-size: 1.1rem; }
-    .cell-val { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-    .cell-sym { font-size: 1.25rem; line-height: 1; font-weight: bold; }
-    .cell-col { font-size: 0.7rem; font-weight: bold; }
+    .matrix-table .row-header { background: #1e293b; text-align: center; }
+    .cell-col { font-size: 0.72rem; font-weight: bold; display: block; margin-top: 2px; }
+
+    /* SVG記号アイコンのスタイル */
+    .sym-svg { display: inline-block; vertical-align: middle; }
 
     .converter-box {
       display: flex; flex-direction: column; gap: 8px; background: #090d16; padding: 12px; border-radius: 6px; border: 1px solid var(--yellow);
@@ -243,15 +231,14 @@
     .selector-row { display: flex; gap: 10px; flex-wrap: wrap; }
     
     .sym-btn {
-      width: 52px; height: 52px; font-size: 1.7rem; background: #090d16; border: 2px solid var(--border);
+      width: 56px; height: 56px; background: #090d16; border: 2px solid var(--border);
       color: var(--text); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: all 0.15s ease;
+      transition: all 0.15s ease; padding: 0;
     }
-    .sym-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .sym-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
     .sym-btn.selected {
       border-color: var(--green) !important;
       background: rgba(34, 197, 94, 0.25) !important;
-      color: #fff !important;
       box-shadow: 0 0 14px rgba(34, 197, 94, 0.6) !important;
       transform: scale(1.08);
     }
@@ -260,7 +247,7 @@
       padding: 8px 16px; font-size: 0.9rem; background: #090d16; border: 2px solid var(--border);
       border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.15s ease;
     }
-    .color-btn:hover { filter: brightness(1.2); transform: translateY(-2px); }
+    .color-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-2px); }
     .color-btn.selected {
       outline: 3px solid #fff !important;
       outline-offset: 2px;
@@ -269,8 +256,8 @@
     }
 
     .selected-status-bar {
-      background: #090d16; border: 1px dashed var(--accent); border-radius: 6px; padding: 6px 12px;
-      font-size: 0.85rem; color: var(--accent); display: flex; align-items: center; gap: 12px;
+      background: #090d16; border: 1px dashed var(--accent); border-radius: 6px; padding: 8px 12px;
+      font-size: 0.85rem; color: var(--accent); display: flex; align-items: center; gap: 14px;
     }
 
     .numpad-container { display: flex; flex-direction: column; gap: 6px; width: 180px; }
@@ -283,7 +270,7 @@
       background: #1e293b; border: 1px solid var(--border); color: var(--text);
       padding: 10px 0; font-size: 1.15rem; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold;
     }
-    .numpad-btn:hover { background: var(--border); }
+    .numpad-btn:hover:not(:disabled) { background: var(--border); }
 
     .seq-box {
       display: flex; flex-direction: column; gap: 10px; background: #090d16; padding: 12px; border-radius: 6px; border: 1px solid var(--purple);
@@ -312,7 +299,7 @@
     }
 
     #hostFloatingConsole {
-      position: fixed; bottom: 12px; right: 12px; width: 460px; z-index: 9999;
+      position: fixed; bottom: 12px; right: 12px; width: 460px; max-width: calc(100vw - 24px); z-index: 9999;
       background: rgba(9, 13, 22, 0.94); border: 2px solid var(--accent); border-radius: 8px;
       box-shadow: 0 4px 20px rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none;
     }
@@ -335,7 +322,7 @@
     <div class="status-group">
       <div>現在時刻: <span class="timer-badge"><span id="clockHour">--</span>:<span id="clockMin10">-</span><span id="clockMin1" class="timer-min1">-</span>:<span id="clockSec">--</span></span></div>
       <div>進捗: <span id="syncProgress" style="font-weight:bold; color:var(--accent);">0 / 3 完了</span></div>
-      <div id="roleIndicator" style="font-weight:bold; color:var(--yellow);">未確定</div>
+      <div id="roleIndicator" style="font-weight:bold; color:var(--yellow);">接続中...</div>
       <button id="btnEnableNotify" onclick="requestNotificationPermission()" style="font-size:0.75rem; padding:4px 8px; background:#1e293b; border:1px solid var(--border);">🔔 通知</button>
       
       <div id="hostRoleSwitcher" style="display:none; margin-left:6px; align-items:center; gap:6px;">
@@ -350,37 +337,40 @@
   <div id="view-game" class="view-container active" style="max-width:1100px;">
     
     <div id="hostUrlBarArea" class="host-url-bar" style="display:none;">
-      <div style="font-weight:bold; font-size:0.9rem; color:var(--accent); display:flex; justify-content:space-between; align-items:center;">
-        <span>🔗 各PL専用URLの配布・コピー:</span>
-        <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊 過去データ確認</button>
+      <div style="font-weight:bold; font-size:0.9rem; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>🔗 各PL専用URLの配布・コピー (ホストが画面を閉じてもPLは進行可能です):</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-warning" style="padding:2px 8px; font-size:0.75rem;" onclick="createNewRoom()">＋ 新規ルーム作成</button>
+          <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊 過去データ確認</button>
+        </div>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--accent);">PL1用:</span>
         <input type="text" id="url-PL1" class="url-input-field" readonly onclick="this.select()">
         <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL1')">コピー</button>
-        <span id="host-status-pl1" style="color:var(--red); font-size:0.8rem; font-weight:bold; width:65px;">未接続</span>
+        <span id="host-status-pl1" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--yellow);">PL2用:</span>
         <input type="text" id="url-PL2" class="url-input-field" readonly onclick="this.select()">
         <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL2')">コピー</button>
-        <span id="host-status-pl2" style="color:var(--red); font-size:0.8rem; font-weight:bold; width:65px;">未接続</span>
+        <span id="host-status-pl2" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--purple);">PL3用:</span>
         <input type="text" id="url-PL3" class="url-input-field" readonly onclick="this.select()">
         <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL3')">コピー</button>
-        <span id="host-status-pl3" style="color:var(--red); font-size:0.8rem; font-weight:bold; width:65px;">未接続</span>
+        <span id="host-status-pl3" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
     </div>
 
     <div id="phaseBanner" class="phase-banner">
       <div>
-        <span style="font-weight:bold;" id="phaseTitle">【準備フェイズ (07:00〜)】</span>
-        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">あなたに割り当てられたラインの解除マニュアルを読み、メモを取りましょう。完了したら準備完了を押してください。</span>
+        <span style="font-weight:bold;" id="phaseTitle">【準備フェイズ】</span>
+        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">あなたに割り当てられたラインの解除マニュアルを確認しましょう。完了したら準備完了を押してください。</span>
       </div>
       <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
     </div>
@@ -388,22 +378,14 @@
     <div class="pl2-bar-container" id="pl2BarContainer">
       <div class="pl2-tab-group">
         <span style="font-size:0.85rem; font-weight:bold; color:var(--yellow);">表示画面:</span>
-        <button class="tab-btn active" id="pl2TabBtn-module" onclick="switchPl2Tab('module')">🛠️ 作業画面</button>
+        <button class="tab-btn active" id="pl2TabBtn-module" onclick="switchPl2Tab('module')">🛠️ 作業・マニュアル画面</button>
         <button class="tab-btn" id="pl2TabBtn-chat" onclick="switchPl2Tab('chat')">
           💬 チャット画面 <span id="pl2ChatUnread" class="unread-badge">NEW</span>
         </button>
-        <button class="tab-btn" id="pl2TabBtn-memo" onclick="switchPl2Tab('memo')">📝 メモ画面</button>
       </div>
     </div>
 
     <div class="main-grid" id="gameMainGrid">
-      <div class="chat-section" id="pl2MemoSection" style="display:none; height:460px;">
-        <div class="chat-header">
-          <span style="font-weight:bold; font-size:0.95rem; color:var(--yellow);">📝 メモ画面</span>
-        </div>
-        <textarea id="pl2DedicatedTextarea" style="flex:1; width:100%; background:#090d16; border:1px solid var(--border); color:var(--text); padding:10px; border-radius:6px; font-size:0.95rem; line-height:1.6; resize:none;" placeholder="ここにメモを入力 (自動保存)..." oninput="handlePl2MemoInput(this.value)"></textarea>
-      </div>
-
       <div class="chat-section" id="chatSection">
         <div class="chat-header">
           <span style="font-weight:bold; font-size:0.9rem;">チャット</span>
@@ -412,7 +394,7 @@
         <div class="rule-box">
           ・1〜40文字まで送信できます<br>
           ・<b>【🔄 更新】を押すと新しいメッセージを受信します</b><br>
-          <span id="chatRuleLineText" style="color:var(--yellow);">※準備フェイズ中はチャット送信できません（メモのみ可）</span>
+          <span id="chatRuleLineText" style="color:var(--yellow);">※準備フェイズ中はチャット送信できません</span>
         </div>
         <div class="chat-log" id="chatLog"></div>
         <div class="chat-input-area">
@@ -422,14 +404,10 @@
           </div>
           <div class="char-counter"><span id="charCount">0</span>/40文字</div>
         </div>
-
-        <div class="memo-section" id="chatBottomMemoSection">
-          <div class="memo-header"><span>📝 メモ帳 (いつでも入力可能・自動保存)</span></div>
-          <textarea id="chatMemoTextarea" class="memo-textarea" placeholder="気付いたことやマニュアルの情報をメモ..." oninput="handlePlMemoInput(this.value)"></textarea>
-        </div>
       </div>
 
       <div class="modules-section" id="modulesSection">
+        <!-- マニュアルは常時表示（折りたたみも可能） -->
         <div id="manualContainer">
           <div id="manualCardsList"></div>
         </div>
@@ -464,7 +442,7 @@
         </div>
 
         <div class="survey-group">
-          <label>2. 準備フェイズ（マニュアル読み込み・メモ）は役に立ちましたか？ (1: 全く役に立たなかった 〜 5: 大いに役立った)</label>
+          <label>2. 準備フェイズ（マニュアル読み込み）は役に立ちましたか？ (1: 全く役に立たなかった 〜 5: 大いに役立った)</label>
           <div class="rating-row">
             <label><input type="radio" name="prep_rating" value="1" required> 1</label>
             <label><input type="radio" name="prep_rating" value="2"> 2</label>
@@ -476,7 +454,7 @@
 
         <div class="survey-group">
           <label>3. 連携で難しかった点、工夫した点があればご記入ください。</label>
-          <textarea name="free_feedback" rows="4" placeholder="（例: メモの残し方、チャットの返信タイミングなど）"></textarea>
+          <textarea name="free_feedback" rows="4" placeholder="（例: チャットの返信タイミング、記号の伝え方など）"></textarea>
         </div>
 
         <div style="text-align:center; margin-top:20px;">
@@ -507,7 +485,7 @@
 
   <div id="hostFloatingConsole">
     <div class="console-header">
-      <span style="font-weight:bold; font-size:0.85rem; color:var(--accent);">🖥️ 監査コンソール (常時表示)</span>
+      <span style="font-weight:bold; font-size:0.85rem; color:var(--accent);">🖥️ 監査コンソール (Firebaseリアルタイム同期)</span>
       <div>
         <button onclick="toggleConsoleBody()" style="padding:2px 8px; font-size:0.75rem;">最小化/展開</button>
         <button onclick="clearHostLog()" style="padding:2px 8px; font-size:0.75rem;">クリア</button>
@@ -519,16 +497,79 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 【重要】Firebase プロジェクトの設定をここに貼り付けてください
+    // Realtime Database を有効化し、テストモード（読み書き許可）に設定してください。
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // =========================================================================
+    // 記号画像（SVG）定義：絵文字化を完全に防ぎ、端末差をなくす
+    // =========================================================================
+    const SYMBOL_DEFS = {
+      // 入力記号 (A-1 / マトリクス縦軸)
+      "in_1": `
+        <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="currentColor" stroke-width="8"/>
+        <circle cx="50" cy="50" r="14" fill="currentColor"/>
+      `,
+      "in_2": `
+        <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="currentColor" stroke-width="8"/>
+        <polygon points="50,8 50,92 8,50" fill="currentColor"/>
+      `,
+      "in_3": `
+        <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="currentColor" stroke-width="8"/>
+        <polygon points="50,8 92,50 50,92" fill="currentColor"/>
+      `,
+      "in_4": `
+        <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="currentColor" stroke-width="8"/>
+        <polygon points="50,26 74,50 50,74 26,50" fill="currentColor"/>
+      `,
+      // 出力記号 (A-3 / マトリクスセル内)
+      "out_1": `
+        <rect x="14" y="14" width="72" height="72" fill="none" stroke="currentColor" stroke-width="8"/>
+        <rect x="14" y="50" width="72" height="36" fill="currentColor"/>
+      `,
+      "out_2": `
+        <rect x="14" y="14" width="72" height="72" fill="none" stroke="currentColor" stroke-width="8"/>
+        <rect x="14" y="14" width="72" height="36" fill="currentColor"/>
+      `,
+      "out_3": `
+        <rect x="14" y="14" width="72" height="72" fill="none" stroke="currentColor" stroke-width="8"/>
+        <polygon points="14,14 86,86 14,86" fill="currentColor"/>
+      `,
+      "out_4": `
+        <rect x="14" y="14" width="72" height="72" fill="none" stroke="currentColor" stroke-width="8"/>
+        <polygon points="14,14 86,14 86,86" fill="currentColor"/>
+      `
+    };
+
+    function renderSymbolImg(symId, colorHex = "currentColor", size = 32) {
+      const inner = SYMBOL_DEFS[symId] || "";
+      return `<svg class="sym-svg" width="${size}" height="${size}" viewBox="0 0 100 100" style="color:${colorHex};" aria-label="記号">${inner}</svg>`;
+    }
+
+    // =========================================================================
+    // ゲーム状態変数
+    // =========================================================================
     let myRole = null;
     let hostViewingRole = 'PL1';
-    let hostPeerId = null;
-    let peer = null;
-    let connections = [];
-    let hostConn = null;
-    let outboundQueue = [];
+    let roomId = null;
+    let roomRef = null;
 
     let currentPhase = 'PREPARE';
     let readyStatus = { PL1: false, PL2: false, PL3: false };
+    let manualCollapsed = false;
 
     let pl3CooldownTimer = null;
     let pl3CooldownRemaining = 0;
@@ -536,15 +577,10 @@
     let roleConnected = { PL1: false, PL2: false, PL3: false };
     let generatedUrls = { PL1: "", PL2: "", PL3: "" };
 
-    const lineOrderShuffled = ['A', 'B', 'C'].sort(() => Math.random() - 0.5);
-    let assignedManualByRole = {
-      PL1: lineOrderShuffled[0],
-      PL2: lineOrderShuffled[1],
-      PL3: lineOrderShuffled[2]
-    };
+    let assignedManualByRole = { PL1: 'A', PL2: 'B', PL3: 'C' };
 
     let currentSessionData = {
-      sessionId: "session_" + Date.now(),
+      sessionId: "",
       startTime: new Date().toISOString(),
       endTime: null,
       clearStatus: "IN_PROGRESS",
@@ -555,60 +591,56 @@
     };
 
     let plClientStates = {
-      PL1: { chatInput: "", memo: "", b2Input: "", b2Key: null },
-      PL2: { activeTab: "module", chatInput: "", memo: "", numpad: "", unlocked: { "A-2": false, "B-3": false, "C-1": false } },
-      PL3: { chatInput: "", memo: "", curSym: null, curCol: null }
-    };
-
-    const peerConfig = {
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          }
-        ]
-      },
-      debug: 1
+      PL1: { chatInput: "", b2Input: "", b2Key: null },
+      PL2: { activeTab: "module", chatInput: "", numpad: "", unlocked: { "A-2": false, "B-3": false, "C-1": false } },
+      PL3: { chatInput: "", curSym: null, curCol: null }
     };
 
     const colors = [
-      { name: "青", hex: "#38bdf8" }, { name: "黄", hex: "#eab308" },
-      { name: "紫", hex: "#c084fc" }, { name: "赤", hex: "#f43f5e" }
+      { name: "青", hex: "#38bdf8" },
+      { name: "黄", hex: "#eab308" },
+      { name: "紫", hex: "#c084fc" },
+      { name: "赤", hex: "#f43f5e" }
     ];
 
-    const inSymbolsA = ["⯁", "⬖", "⬗", "◈"];
-    const outSymbolsA = ["⬓", "⬒", "◩", "◪"];
+    const inSymbolsA = ["in_1", "in_2", "in_3", "in_4"];
+    const outSymbolsA = ["out_1", "out_2", "out_3", "out_4"];
 
     const matrixA = {
-      "⯁": { "青": { sym: "⬒", col: "赤", hex: "#f43f5e" }, "黄": { sym: "◩", col: "紫", hex: "#c084fc" }, "紫": { sym: "⬓", col: "青", hex: "#38bdf8" }, "赤": { sym: "◪", col: "黄", hex: "#eab308" } },
-      "⬖": { "青": { sym: "⬓", col: "黄", hex: "#eab308" }, "黄": { sym: "⬒", col: "青", hex: "#38bdf8" }, "紫": { sym: "◪", col: "赤", hex: "#f43f5e" }, "赤": { sym: "◩", col: "紫", hex: "#c084fc" } },
-      "⬗": { "青": { sym: "◩", col: "紫", hex: "#c084fc" }, "黄": { sym: "⬓", col: "赤", hex: "#f43f5e" }, "紫": { sym: "⬒", col: "黄", hex: "#eab308" }, "赤": { sym: "◪", col: "青", hex: "#38bdf8" } },
-      "◈": { "青": { sym: "◪", col: "赤", hex: "#f43f5e" }, "黄": { sym: "◩", col: "青", hex: "#38bdf8" }, "紫": { sym: "⬓", col: "黄", hex: "#eab308" }, "赤": { sym: "⬒", col: "紫", hex: "#c084fc" } }
+      "in_1": {
+        "青": { sym: "out_2", col: "赤", hex: "#f43f5e" },
+        "黄": { sym: "out_3", col: "紫", hex: "#c084fc" },
+        "紫": { sym: "out_1", col: "青", hex: "#38bdf8" },
+        "赤": { sym: "out_4", col: "黄", hex: "#eab308" }
+      },
+      "in_2": {
+        "青": { sym: "out_1", col: "黄", hex: "#eab308" },
+        "黄": { sym: "out_2", col: "青", hex: "#38bdf8" },
+        "紫": { sym: "out_4", col: "赤", hex: "#f43f5e" },
+        "赤": { sym: "out_3", col: "紫", hex: "#c084fc" }
+      },
+      "in_3": {
+        "青": { sym: "out_3", col: "紫", hex: "#c084fc" },
+        "黄": { sym: "out_1", col: "赤", hex: "#f43f5e" },
+        "紫": { sym: "out_2", col: "黄", hex: "#eab308" },
+        "赤": { sym: "out_4", col: "青", hex: "#38bdf8" }
+      },
+      "in_4": {
+        "青": { sym: "out_4", col: "赤", hex: "#f43f5e" },
+        "黄": { sym: "out_3", col: "青", hex: "#38bdf8" },
+        "紫": { sym: "out_1", col: "黄", hex: "#eab308" },
+        "赤": { sym: "out_2", col: "紫", hex: "#c084fc" }
+      }
     };
 
     let bCurrentSignal = "82";
     let bParityTarget = "even";
     let bTargetPasscode = "729";
 
-    const allNums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5);
     let lineCButtonsByRole = {
-      PL1: allNums.slice(0, 4).sort((a,b) => a - b),
-      PL2: allNums.slice(4, 8).sort((a,b) => a - b),
-      PL3: allNums.slice(8, 12).sort((a,b) => a - b)
+      PL1: [1, 4, 7, 10],
+      PL2: [2, 5, 8, 11],
+      PL3: [3, 6, 9, 12]
     };
 
     let currentTargetNumC = 1;
@@ -617,9 +649,9 @@
     const pipelineData = {
       A: {
         type: "symbol_matrix", name: "ラインA", tagClass: "pipe-A",
-        step1: { symbol: "⬖", colorName: "青", hex: "#38bdf8" },
+        step1: { symbol: "in_2", colorName: "青", hex: "#38bdf8" },
         step2: { matrix: matrixA },
-        step3: { optionsSym: outSymbolsA, optionsCol: colors, targetSym: "⬓", targetCol: "黄", solved: false }
+        step3: { optionsSym: outSymbolsA, optionsCol: colors, targetSym: "out_1", targetCol: "黄", solved: false }
       },
       B: {
         type: "numeric_pass", name: "ラインB", tagClass: "pipe-B",
@@ -641,16 +673,17 @@
       C: { type: "sequence_press", name: "ラインC", tagClass: "pipe-C", solved: false }
     };
 
+    // 1時間ごとに決定論的シードで変わるOTPパスワード（ホスト不在でも全クライアントで一致・同期）
+    let currentOtpHourKey = "";
     let pl2Passcodes = { "A-2": "719", "B-3": "931", "C-1": "147" };
     let pl2Unlocked = { "A-2": false, "B-3": false, "C-1": false };
-    let otpRemainingSec = 30;
 
     const roleAssignments = {
       PL1: [ { line: 'A', step: 1 }, { line: 'B', step: 2 }, { line: 'C', step: 3 } ],
       PL2: [ { line: 'A', step: 2 }, { line: 'B', step: 3 }, { line: 'C', step: 1 } ],
       PL3: [ { line: 'A', step: 3 }, { line: 'B', step: 1 }, { line: 'C', step: 2 } ]
     };
-    let pl3ShuffledOrder = ["A", "B", "C"].sort(() => Math.random() - 0.5);
+    let pl3ShuffledOrder = ["A", "B", "C"];
 
     const integratedLineManuals = {
       "A": {
@@ -661,12 +694,12 @@
           {
             tag: "モジュール A-1 (検出)",
             title: "隠された記号と色彩の読み取り",
-            text: "センサー領域にカーソルを乗せる（スマホの場合は長押しタッチ）と、隠された『入力記号（⯁, ⬖, ⬗, ◈）』と『色（青, 黄, 紫, 赤）』が表示されます。この組み合わせを特定し、変換担当者へ伝達してください。"
+            text: "センサー領域にカーソルを乗せる（スマホの場合は長押しタッチ）と、隠された『入力記号』と『色（青, 黄, 紫, 赤）』が表示されます。この組み合わせを特定し、変換担当者へ伝達してください。"
           },
           {
             tag: "モジュール A-2 (変換マトリクス)",
             title: "対応表による記号・色変換",
-            text: "対応表（縦軸：入力記号、横軸：入力色）を参照し、A-1で得られた記号と色が交差するマス目を確認します。マス目に書かれた新しい『出力記号（⬓, ⬒, ◩, ◪）』と『出力色』の組み合わせが、最終認証に必要な解答となります。"
+            text: "対応表（縦軸：入力記号、横軸：入力色）を参照し、A-1で得られた記号と色が交差するマス目を確認します。マス目に書かれた新しい『出力記号』と『出力色』の組み合わせが、最終認証に必要な解答となります。"
           },
           {
             tag: "モジュール A-3 (最終決定)",
@@ -726,17 +759,40 @@
     let b2InputVal = "";
     let b2GeneratedKey = null;
     let numpadInputB = "";
-    let playerMemos = { PL1: "", PL2: "", PL3: "" };
 
+    // チャット重複防止・未読管理
     let masterMessages = [];
-    let displayedMessages = [];
+    let displayedMessageIds = new Set();
+    let initialChatLoaded = false;
 
     let clockInterval = null;
 
+    // =========================================================================
+    // 時計 & 1時間ごとのワンタイムパスワード更新ロジック
+    // =========================================================================
     function startClock() {
       if (clockInterval) clearInterval(clockInterval);
       clockInterval = setInterval(updateClock, 1000);
       updateClock();
+    }
+
+    function computeHourlyPasscodes(roomKey, now) {
+      const hourStr = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}-${now.getHours()}`;
+      const baseSeedStr = `${roomKey}_${hourStr}`;
+
+      function hashCode(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0);
+      }
+
+      const pA2 = String(100 + (hashCode(baseSeedStr + "_A2") % 900));
+      const pB3 = String(100 + (hashCode(baseSeedStr + "_B3") % 900));
+      const pC1 = String(100 + (hashCode(baseSeedStr + "_C1") % 900));
+      return { hourKey: hourStr, codes: { "A-2": pA2, "B-3": pB3, "C-1": pC1 } };
     }
 
     function updateClock() {
@@ -753,25 +809,25 @@
       document.getElementById('clockMin1').textContent = min1;
       document.getElementById('clockSec').textContent = s;
 
+      // 1時間ごとにOTPパスワードを更新
+      const activeRoomKey = roomId || "default";
+      const otpInfo = computeHourlyPasscodes(activeRoomKey, now);
+      if (otpInfo.hourKey !== currentOtpHourKey) {
+        currentOtpHourKey = otpInfo.hourKey;
+        pl2Passcodes = otpInfo.codes;
+        renderOtpPanel();
+      } else {
+        const timerEl = document.getElementById('otpTimerText');
+        if (timerEl) {
+          const remMin = 59 - now.getMinutes();
+          const remSec = 59 - now.getSeconds();
+          timerEl.textContent = `${String(remMin).padStart(2, '0')}分${String(remSec).padStart(2, '0')}秒`;
+        }
+      }
+
       if (now.getHours() >= 21 && currentPhase !== 'FINISHED') {
         endGame("TIME_UP_21");
       }
-
-      if (myRole === 'HOST' && currentPhase === 'DEFUSE') {
-        otpRemainingSec--;
-        if (otpRemainingSec <= 0) {
-          refreshOtpPasscodes();
-        }
-        broadcastToClients({ type: 'TIMER_SYNC', otpSec: otpRemainingSec, passcodes: pl2Passcodes });
-      }
-    }
-
-    function refreshOtpPasscodes() {
-      pl2Passcodes["A-2"] = Math.floor(100 + Math.random() * 900).toString();
-      pl2Passcodes["B-3"] = Math.floor(100 + Math.random() * 900).toString();
-      pl2Passcodes["C-1"] = Math.floor(100 + Math.random() * 900).toString();
-      otpRemainingSec = 30;
-      renderOtpPanel();
     }
 
     function setView(viewId) {
@@ -787,264 +843,300 @@
       }
     }
 
+    // =========================================================================
+    // 初期化 & Firebase 接続セットアップ
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       startClock();
-      loadLocalState();
 
       const params = new URLSearchParams(window.location.search);
-      const hostParam = params.get('host');
+      const roomParam = params.get('room');
       const roleParam = params.get('role');
 
-      if (!hostParam) {
+      if (!roleParam) {
+        // ホスト管理画面
         myRole = 'HOST';
+        roomId = roomParam || localStorage.getItem('active_coop_room_id') || ("room_" + Math.random().toString(36).substring(2, 10));
+        localStorage.setItem('active_coop_room_id', roomId);
+
         document.getElementById('roleIndicator').textContent = "ホスト管理者";
         document.getElementById('roleIndicator').style.color = "var(--accent)";
         document.getElementById('hostRoleSwitcher').style.display = 'flex';
         document.getElementById('hostFloatingConsole').style.display = 'block';
         document.getElementById('hostUrlBarArea').style.display = 'flex';
 
-        bTargetPasscode = Math.floor(100 + Math.random() * 900).toString();
-        bParityTarget = (Math.random() < 0.5) ? "even" : "odd";
-
         setView('view-game');
-        initGameView();
-        initHostPeer();
+        initRoomAsHost(roomId);
       } else {
-        hostPeerId = hostParam;
-        myRole = (roleParam && ['PL1', 'PL2', 'PL3'].includes(roleParam)) ? roleParam : 'PL1';
+        // プレイヤー画面（ホストが開いていなくてもFirebase経由で自律動作）
+        roomId = roomParam || "default_room";
+        myRole = ['PL1', 'PL2', 'PL3'].includes(roleParam) ? roleParam : 'PL1';
 
         document.getElementById('roleIndicator').textContent = myRole;
         document.getElementById('roleIndicator').style.color = "var(--accent)";
 
         setView('view-game');
-        initGameView();
-        initClientPreConnection();
+        initRoomAsPlayer(roomId, myRole);
       }
     });
 
-    function initHostPeer() {
-      peer = new Peer(peerConfig);
-
-      peer.on('error', err => {
-        hostLog(`【Peerエラー】${err.type}: ${err.message}`, 'error');
-      });
-
-      peer.on('open', id => {
-        hostLog(`ホスト起動完了。ID: ${id}`, 'info');
-        const baseUrl = `${window.location.origin}${window.location.pathname}?host=${id}`;
-
-        ['PL1', 'PL2', 'PL3'].forEach(r => {
-          const fullUrl = `${baseUrl}&role=${r}`;
-          generatedUrls[r] = fullUrl;
-          const input = document.getElementById(`url-${r}`);
-          if (input) input.value = fullUrl;
-        });
-
-        peer.on('connection', conn => {
-          hostLog(`参加者接続要求検知: ${conn.peer.slice(0, 8)}...`, 'info');
-
-          conn.on('open', () => {
-            if (!connections.some(c => c.peer === conn.peer)) {
-              connections.push(conn);
-            }
-            hostLog(`🎉 参加者とデータチャンネル開通: ${conn.peer.slice(0, 8)}...`, 'info');
-          });
-
-          conn.on('data', data => {
-            handleDataAsHost(conn, data);
-          });
-
-          conn.on('close', () => {
-            connections = connections.filter(c => c.peer !== conn.peer);
-            hostLog(`参加者切断: ${conn.peer.slice(0, 8)}`, 'warn');
-          });
-
-          conn.on('error', err => {
-            hostLog(`接続エラー (${conn.peer.slice(0, 8)}): ${err}`, 'error');
-          });
-        });
-      });
+    function createNewRoom() {
+      const newId = "room_" + Math.random().toString(36).substring(2, 10);
+      localStorage.setItem('active_coop_room_id', newId);
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', newId);
+      window.location.href = url.toString();
     }
 
-    function copyRoleUrl(role) {
-      const input = document.getElementById(`url-${role}`);
-      const textToCopy = input ? input.value : generatedUrls[role];
+    function generateInitialRoomState(rId) {
+      const lineOrderShuffled = ['A', 'B', 'C'].sort(() => Math.random() - 0.5);
+      const allNums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5);
+      const pl3Order = ['A', 'B', 'C'].sort(() => Math.random() - 0.5);
 
-      if (!textToCopy) {
-        alert("ホストIDの発行待機中です。数秒後に再度お試しください。");
-        return;
-      }
-
-      if (input) {
-        input.select();
-        input.setSelectionRange(0, 99999);
-      }
-
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(textToCopy).then(() => {
-          alert(`【コピー成功】\n${role} 用のURLをコピーしました！`);
-        }).catch(() => {
-          fallbackCopyText(textToCopy, role);
-        });
-      } else {
-        fallbackCopyText(textToCopy, role);
-      }
+      return {
+        roomId: rId,
+        createdAt: new Date().toISOString(),
+        phase: 'PREPARE',
+        readyStatus: { PL1: false, PL2: false, PL3: false },
+        assignedManuals: {
+          PL1: lineOrderShuffled[0],
+          PL2: lineOrderShuffled[1],
+          PL3: lineOrderShuffled[2]
+        },
+        pl3Order: pl3Order,
+        bTargetPasscode: Math.floor(100 + Math.random() * 900).toString(),
+        bParityTarget: (Math.random() < 0.5) ? "even" : "odd",
+        progress: {
+          aSolved: false,
+          bSolved: false,
+          cSolved: false,
+          cTarget: 1
+        },
+        lineCButtons: {
+          PL1: allNums.slice(0, 4).sort((a,b) => a - b),
+          PL2: allNums.slice(4, 8).sort((a,b) => a - b),
+          PL3: allNums.slice(8, 12).sort((a,b) => a - b)
+        },
+        pl2Unlocked: { "A-2": false, "B-3": false, "C-1": false },
+        endReason: null
+      };
     }
 
-    function fallbackCopyText(text, role) {
-      try {
-        const tempTextarea = document.createElement("textarea");
-        tempTextarea.value = text;
-        tempTextarea.style.position = "fixed";
-        tempTextarea.style.top = "-9999px";
-        tempTextarea.style.left = "-9999px";
-        document.body.appendChild(tempTextarea);
-        tempTextarea.focus();
-        tempTextarea.select();
-        const successful = document.execCommand('copy');
-        document.body.removeChild(tempTextarea);
+    function initRoomAsHost(rId) {
+      roomRef = db.ref(`rooms/${rId}`);
+      currentSessionData.sessionId = rId;
 
-        if (successful) {
-          alert(`【コピー成功】\n${role} 用のURLをコピーしました！`);
+      const baseUrl = `${window.location.origin}${window.location.pathname}?room=${rId}`;
+      ['PL1', 'PL2', 'PL3'].forEach(r => {
+        const fullUrl = `${baseUrl}&role=${r}`;
+        generatedUrls[r] = fullUrl;
+        const input = document.getElementById(`url-${r}`);
+        if (input) input.value = fullUrl;
+      });
+
+      // ルームが存在しなければ初期化、存在すれば復元
+      roomRef.once('value', snap => {
+        if (!snap.exists()) {
+          const initialState = generateInitialRoomState(rId);
+          roomRef.set(initialState);
+          hostLog(`新規ルーム [${rId}] をFirebaseに作成しました。ホスト不在でもPL進行可能です。`, 'info');
         } else {
-          prompt(`手動でURLをコピーしてください:`, text);
+          hostLog(`既存ルーム [${rId}] の状態をFirebaseから復元しました。`, 'info');
         }
-      } catch (err) {
-        prompt(`手動でURLをコピーしてください:`, text);
-      }
+        subscribeToRoomRealtime();
+      });
     }
 
-    function hostLog(msg, type = 'normal') {
-      const box = document.getElementById('hostLogBox');
-      if (!box) return;
-      const now = new Date();
-      const time = now.toTimeString().split(' ')[0];
-      let color = '#22c55e';
-      if (type === 'error') color = '#f43f5e';
-      if (type === 'warn') color = '#eab308';
-      if (type === 'chat') color = '#38bdf8';
-      if (type === 'info') color = '#c084fc';
+    function initRoomAsPlayer(rId, role) {
+      roomRef = db.ref(`rooms/${rId}`);
+      currentSessionData.sessionId = rId;
 
-      box.innerHTML += `<div style="color:${color}; margin-bottom:3px;">[${time}] ${msg}</div>`;
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function clearHostLog() {
-      const box = document.getElementById('hostLogBox');
-      if (box) box.innerHTML = "";
-    }
-
-    function toggleConsoleBody() {
-      const area = document.getElementById('consoleBodyArea');
-      area.style.display = (area.style.display === 'none') ? 'block' : 'none';
-    }
-
-    function handleDataAsHost(senderConn, data) {
-      if (data.type === 'HELLO_ROLE') {
-        roleConnected[data.role] = true;
-        const st = document.getElementById(`host-status-${data.role.toLowerCase()}`);
-        if (st) {
-          st.textContent = "接続中";
-          st.style.color = "var(--green)";
+      // ホストが開いていなくても、ルームデータが未作成ならPL側で自動生成する
+      roomRef.once('value', snap => {
+        if (!snap.exists()) {
+          const initialState = generateInitialRoomState(rId);
+          roomRef.set(initialState);
         }
-        hostLog(`【参加認識】${data.role} が担当画面にチェックイン (配布マニュアル: ライン${assignedManualByRole[data.role]})`, 'info');
+        // オンラインプレゼンス登録
+        const presenceRef = roomRef.child(`presence/${role}`);
+        presenceRef.set(true);
+        presenceRef.onDisconnect().set(false);
 
-        senderConn.send({
-          type: 'SYNC_CURRENT_STATE',
-          phase: currentPhase,
-          readyStatus: readyStatus,
-          assignedManuals: assignedManualByRole,
-          passcodes: pl2Passcodes,
-          lineCButtons: lineCButtonsByRole,
-          bPass: bTargetPasscode,
-          bParity: bParityTarget,
-          progress: {
-            aSolved: pipelineData.A.step3.solved,
-            bSolved: pipelineData.B.step3.solved,
-            cSolved: lineCSolved,
-            cTarget: currentTargetNumC,
-            messages: masterMessages
+        subscribeToRoomRealtime();
+      });
+    }
+
+    function subscribeToRoomRealtime() {
+      // 1. ルーム基本状態のリアルタイム監視
+      roomRef.on('value', snap => {
+        const data = snap.val();
+        if (!data) return;
+
+        const prevPhase = currentPhase;
+        currentPhase = data.phase || 'PREPARE';
+        readyStatus = data.readyStatus || { PL1: false, PL2: false, PL3: false };
+        if (data.assignedManuals) assignedManualByRole = data.assignedManuals;
+        if (data.pl3Order) pl3ShuffledOrder = data.pl3Order;
+        if (data.bTargetPasscode) bTargetPasscode = data.bTargetPasscode;
+        if (data.bParityTarget) bParityTarget = data.bParityTarget;
+        if (data.lineCButtons) lineCButtonsByRole = data.lineCButtons;
+        if (data.pl2Unlocked) pl2Unlocked = data.pl2Unlocked;
+
+        if (data.progress) {
+          pipelineData.A.step3.solved = !!data.progress.aSolved;
+          pipelineData.B.step3.solved = !!data.progress.bSolved;
+          lineCSolved = !!data.progress.cSolved;
+          currentTargetNumC = data.progress.cTarget || 1;
+        }
+
+        if (data.presence && myRole === 'HOST') {
+          ['PL1', 'PL2', 'PL3'].forEach(r => {
+            const st = document.getElementById(`host-status-${r.toLowerCase()}`);
+            if (st) {
+              const online = !!data.presence[r];
+              st.textContent = online ? "オンライン" : "オフライン";
+              st.style.color = online ? "var(--green)" : "var(--text-muted)";
+            }
+          });
+        }
+
+        if (data.clientStates && myRole === 'HOST') {
+          plClientStates = data.clientStates;
+          if (plClientStates[hostViewingRole]) {
+            applyPlStateToHostScreen(hostViewingRole, plClientStates[hostViewingRole]);
+          }
+        }
+
+        // 準備完了ボタンの表示更新（クライアント側）
+        if (myRole !== 'HOST' && readyStatus[myRole]) {
+          const btn = document.getElementById('btnReadyComplete');
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "準備完了済 (他PL待機中...)";
+          }
+        }
+
+        applyPhaseUI();
+        if (prevPhase !== currentPhase) {
+          applyLayoutByRole();
+        }
+        renderManuals();
+        renderOtpPanel();
+        renderModules();
+        updateProgress();
+
+        // クリア判定
+        if (pipelineData.A.step3.solved && pipelineData.B.step3.solved && lineCSolved && currentPhase !== 'FINISHED') {
+          roomRef.update({ phase: 'FINISHED', endReason: 'CLEAR' });
+        }
+        if (data.phase === 'FINISHED' && prevPhase !== 'FINISHED') {
+          endGame(data.endReason || "CLEAR");
+        }
+      });
+
+      // 2. チャットメッセージのリアルタイム監視（ID管理で二重表示を完全に防止）
+      roomRef.child('messages').on('child_added', snap => {
+        const msgId = snap.key;
+        const msg = snap.val();
+        if (!msg) return;
+
+        // 重複チェック
+        if (masterMessages.some(m => m.id === msgId)) return;
+
+        const msgObj = {
+          id: msgId,
+          sender: msg.sender,
+          text: msg.text,
+          isSystem: !!msg.isSystem,
+          timestamp: msg.timestamp || 0
+        };
+        masterMessages.push(msgObj);
+        currentSessionData.chatLog.push(msgObj);
+
+        if (myRole === 'HOST') {
+          hostLog(`【チャット】[${msgObj.sender}] "${msgObj.text}"`, 'chat');
+          displayedMessageIds.add(msgId);
+          renderChatLog();
+        } else {
+          // 自分が送信したメッセージ、または初回ロード時の既存メッセージは即座に表示済みにする
+          if (msgObj.sender === myRole || !initialChatLoaded) {
+            displayedMessageIds.add(msgId);
+            renderChatLog();
+          } else {
+            // 他プレイヤーからの新規メッセージは未読バッジを増やし、更新ボタン押下で表示
+            updateUnreadBadges();
+            sendBrowserNotification(msgObj.sender, msgObj.text);
+          }
+        }
+      });
+
+      // 初回チャット読み込み完了フラグ
+      roomRef.child('messages').once('value', () => {
+        initialChatLoaded = true;
+        masterMessages.forEach(m => displayedMessageIds.add(m.id));
+        renderChatLog();
+      });
+
+      // 3. 監査ログのリアルタイム監視（ホスト用）
+      if (myRole === 'HOST') {
+        roomRef.child('auditLogs').on('child_added', snap => {
+          const log = snap.val();
+          if (!log) return;
+          hostLog(log.text, log.level || 'normal');
+          if (log.level === 'error') {
+            currentSessionData.errorLogs.push({ time: log.time, detail: log.text });
           }
         });
-      } else if (data.type === 'READY_COMPLETE') {
-        readyStatus[data.role] = true;
-        hostLog(`【準備完了】${data.role} が準備完了ボタンを押下`, 'info');
-        
-        const sysMsg = { sender: "SYSTEM", text: `📢 ${data.role} が準備完了しました。`, isSystem: true };
-        masterMessages.push(sysMsg);
-        currentSessionData.chatLog.push(sysMsg);
-        broadcastToClients({ type: 'CHAT', message: sysMsg });
-        renderChatLog();
-
-        if (readyStatus.PL1 && readyStatus.PL2 && readyStatus.PL3) {
-          transitionToDefusePhase();
-        } else {
-          broadcastToClients({ type: 'UPDATE_READY_STATUS', readyStatus: readyStatus });
-        }
-      } else if (data.type === 'SOLVED') {
-        if (data.line === 'C') lineCSolved = true;
-        else pipelineData[data.line].step3.solved = true;
-        hostLog(`【解除成功】[${data.senderRole}] が [ライン${data.line}] の認証に成功し解除完了！`, 'info');
-        checkGameClear();
-        broadcastToClients(data);
-        renderModules();
-      } else if (data.type === 'CHAT') {
-        hostLog(`【チャット】[${data.message.sender}] "${data.message.text}"`, 'chat');
-        masterMessages.push(data.message);
-        currentSessionData.chatLog.push(data.message);
-        broadcastToClients(data);
-        renderChatLog();
-      } else if (data.type === 'SEQ_UPDATE') {
-        currentTargetNumC = data.nextTarget;
-        hostLog(`【正しい入力】[ラインC] ${data.senderRole} が番号 [${data.pressedNum}] を押下 (目標: [${data.nextTarget}])`);
-        broadcastToClients(data);
-        renderModules();
-      } else if (data.type === 'SEQ_RESET') {
-        currentTargetNumC = 1;
-        lineCButtonsByRole = data.buttons;
-        hostLog(`【間違えた入力】[ラインC] ${data.senderRole} が誤って [${data.wrongNum}] を押下 (正解: [${data.expectedNum}]) ➜ リセット＆再シャッフル`, 'error');
-        broadcastToClients(data);
-        renderModules();
-      } else if (data.type === 'LOG_ERROR') {
-        hostLog(`【間違えた入力】[${data.senderRole}] ${data.detail}`, 'error');
-        currentSessionData.errorLogs.push({ time: new Date().toLocaleTimeString(), sender: data.senderRole, detail: data.detail });
-      } else if (data.type === 'PL_UNLOCK_SUCCESS') {
-        pl2Unlocked[data.moduleId] = true;
-        hostLog(`【ロック解除】[${data.role}] がモジュール [${data.moduleId}] の画面ロック解除に成功`, 'info');
-        broadcastToClients(data);
-        renderModules();
-      } else if (data.type === 'PL_FULL_STATE_SYNC') {
-        plClientStates[data.role] = data.state;
-        if (data.state.unlocked) {
-          Object.assign(pl2Unlocked, data.state.unlocked);
-        }
-        if (myRole === 'HOST' && hostViewingRole === data.role) {
-          applyPlStateToHostScreen(data.role, data.state);
-        }
-      } else if (data.type === 'SUBMIT_SURVEY') {
-        currentSessionData.surveys.push({ role: data.role, answers: data.answers });
-        saveSessionToStorage();
-        hostLog(`【アンケート回答受信】${data.role} より`, 'info');
       }
     }
 
-    function transitionToDefusePhase() {
-      currentPhase = 'DEFUSE';
-      hostLog("🚀 全員準備完了！【解除フェイズ】が開始されました。（マニュアル非表示・モジュール開放）", 'info');
-      
-      const startMsg = { sender: "SYSTEM", text: "🚀 全員が準備完了しました。解除フェイズを開始します！", isSystem: true };
-      masterMessages.push(startMsg);
-      currentSessionData.chatLog.push(startMsg);
-
-      broadcastToClients({
-        type: 'PHASE_CHANGE',
-        phase: 'DEFUSE',
-        bParity: bParityTarget,
-        message: startMsg
+    function pushAuditLog(text, level = 'normal') {
+      if (!roomRef) return;
+      roomRef.child('auditLogs').push({
+        time: new Date().toLocaleTimeString(),
+        text: text,
+        level: level
       });
+    }
 
-      applyPhaseUI();
-      renderChatLog();
+    // =========================================================================
+    // 準備完了 & フェイズ移行（Firebaseトランザクションでホスト不在でも自動移行）
+    // =========================================================================
+    function clientSubmitReady() {
+      if (myRole === 'HOST') return;
+      const btn = document.getElementById('btnReadyComplete');
+      btn.disabled = true;
+      btn.textContent = "準備完了済 (他PL待機中...)";
+
+      roomRef.child('messages').push({
+        sender: "SYSTEM",
+        text: `📢 ${myRole} が準備完了しました。`,
+        isSystem: true,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+      pushAuditLog(`【準備完了】${myRole} が準備完了ボタンを押下`, 'info');
+
+      roomRef.transaction(roomData => {
+        if (!roomData) return roomData;
+        if (!roomData.readyStatus) roomData.readyStatus = { PL1: false, PL2: false, PL3: false };
+        roomData.readyStatus[myRole] = true;
+
+        if (roomData.readyStatus.PL1 && roomData.readyStatus.PL2 && roomData.readyStatus.PL3 && roomData.phase === 'PREPARE') {
+          roomData.phase = 'DEFUSE';
+        }
+        return roomData;
+      }, (error, committed, snapshot) => {
+        if (committed && snapshot && snapshot.val().phase === 'DEFUSE') {
+          // 最後の1人が押してDEFUSEに移行した瞬間に開始システムメッセージを送信
+          roomRef.child('messages').push({
+            sender: "SYSTEM",
+            text: "🚀 全員が準備完了しました。解除フェイズを開始します！",
+            isSystem: true,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+          });
+          pushAuditLog("🚀 全員準備完了！【解除フェイズ】が開始されました。", 'info');
+        }
+      });
     }
 
     function applyPhaseUI() {
@@ -1053,302 +1145,37 @@
       const readyBtn = document.getElementById('btnReadyComplete');
       const chatIn = document.getElementById('chatInput');
       const sendBtn = document.getElementById('sendBtn');
-      const manualArea = document.getElementById('manualContainer');
       const playArea = document.getElementById('activePlayContainer');
+      const ruleText = document.getElementById('chatRuleLineText');
 
       if (currentPhase === 'PREPARE') {
-        bannerTitle.textContent = "【準備フェイズ (07:00〜)】";
-        bannerDesc.textContent = "配布されたライン解除マニュアルを読み、メモを取りましょう。完了したら準備完了を押してください。";
-        readyBtn.style.display = "inline-block";
+        bannerTitle.textContent = "【準備フェイズ】";
+        bannerDesc.textContent = "配布されたライン解除マニュアルを読みましょう。完了したら準備完了を押してください。";
+        readyBtn.style.display = (myRole === 'HOST') ? "none" : "inline-block";
         chatIn.disabled = true;
         chatIn.placeholder = "解除フェイズ開始後に送信可能";
         sendBtn.disabled = true;
-        manualArea.style.display = "block";
         playArea.style.display = "none";
+        if (ruleText) ruleText.style.display = "inline";
       } else if (currentPhase === 'DEFUSE') {
         const parityText = (bParityTarget === "even") ? "偶数" : "奇数";
         bannerTitle.textContent = "【解除フェイズ 進行中】";
-        bannerDesc.textContent = `マニュアルは非表示になりました。メモを活用して解除してください。(モジュールB条件: 分の1桁目が『${parityText}』)`;
+        bannerDesc.textContent = `マニュアルは上部からいつでも確認できます。(モジュールB条件: 分の1桁目が『${parityText}』)`;
         readyBtn.style.display = "none";
-        chatIn.disabled = false;
+        chatIn.disabled = (myRole === 'HOST');
         chatIn.placeholder = "メッセージ (1~40字)";
-        sendBtn.disabled = false;
-        manualArea.style.display = "none";
+        checkInput();
         playArea.style.display = "flex";
+        if (ruleText) ruleText.style.display = "none";
       }
     }
 
-    function clientSubmitReady() {
-      const btn = document.getElementById('btnReadyComplete');
-      btn.disabled = true;
-      btn.textContent = "準備完了済 (他PL待機中...)";
-      sendDataToHost({ type: 'READY_COMPLETE', role: myRole });
-    }
-
-    function applyPlStateToHostScreen(role, state) {
-      if (!state) return;
-      const chatInput = document.getElementById('chatInput');
-      if (chatInput && document.activeElement !== chatInput) {
-        chatInput.value = state.chatInput || "";
-        document.getElementById('charCount').textContent = (state.chatInput || "").length;
-      }
-      if (role === 'PL2') {
-        const pl2Memo = document.getElementById('pl2DedicatedTextarea');
-        if (pl2Memo) pl2Memo.value = state.memo || "";
-        if (state.activeTab && state.activeTab !== pl2ActiveTab) {
-          switchPl2Tab(state.activeTab);
-        }
-        if (state.numpad !== undefined) {
-          numpadInputB = state.numpad;
-          const np = document.getElementById('numpadDisplay');
-          if (np) np.textContent = numpadInputB || "---";
-        }
-      } else {
-        const memo = document.getElementById('chatMemoTextarea');
-        if (memo) memo.value = state.memo || "";
-      }
-      if (role === 'PL1') {
-        const b2In = document.getElementById('b2Input');
-        if (b2In) b2In.value = state.b2Input || "";
-        const b2Badge = document.getElementById('b2ResultBadge');
-        if (b2Badge) b2Badge.textContent = state.b2Key || "---";
-      }
-      renderModules();
-    }
-
-    function broadcastToClients(data) {
-      connections.forEach(c => {
-        if (c.open) c.send(data);
-      });
-    }
-
-    function hostChangeView(role) {
-      hostViewingRole = role;
-      document.querySelectorAll('#hostRoleSwitcher .role-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.id === `host-view-${role}`);
-      });
-      applyLayoutByRole();
+    // =========================================================================
+    // マニュアル常時表示（開閉トグル付き）
+    // =========================================================================
+    function toggleManualCollapse() {
+      manualCollapsed = !manualCollapsed;
       renderManuals();
-      renderModules();
-
-      if (plClientStates[role]) {
-        applyPlStateToHostScreen(role, plClientStates[role]);
-      }
-    }
-
-    function checkGameClear() {
-      let count = 0;
-      if (pipelineData.A.step3.solved) count++;
-      if (pipelineData.B.step3.solved) count++;
-      if (lineCSolved) count++;
-      document.getElementById('syncProgress').textContent = `${count} / 3 完了`;
-      if (count === 3) endGame("CLEAR");
-    }
-
-    function endGame(reason) {
-      currentPhase = 'FINISHED';
-      currentSessionData.endTime = new Date().toISOString();
-      currentSessionData.clearStatus = (reason === "CLEAR") ? "SUCCESS" : "TIMEOUT_21";
-      saveSessionToStorage();
-
-      if (myRole === 'HOST') {
-        broadcastToClients({ type: 'END_GAME', reason: reason });
-        document.getElementById('hostResultControls').style.display = 'block';
-        if (reason === "CLEAR") hostLog("【実験クリア】全ラインが解除されました！", 'info');
-        else hostLog("【作戦時間終了】21:00を迎えました。アンケートへ移行します。", 'warn');
-      }
-
-      const title = document.getElementById('resultTitle');
-      const desc = document.getElementById('resultDesc');
-      if (reason === "CLEAR") {
-        title.textContent = "🎉 全ライン解除成功！";
-        title.style.color = "var(--green)";
-        desc.textContent = "お疲れ様でした。全てのモジュールが解除されました。ゲーム内アンケートにご協力ください。";
-      } else {
-        title.textContent = "⌛ 作戦終了 (21:00)";
-        title.style.color = "var(--red)";
-        desc.textContent = "本日の作戦時間（21:00）が終了しました。ゲーム内アンケートにご協力ください。";
-      }
-      setView('view-result');
-    }
-
-    function submitGameSurvey(e) {
-      e.preventDefault();
-      const form = e.target;
-      const answers = {
-        commRating: form.comm_rating.value,
-        prepRating: form.prep_rating.value,
-        feedback: form.free_feedback.value
-      };
-
-      if (myRole === 'HOST') {
-        currentSessionData.surveys.push({ role: 'HOST', answers: answers });
-        saveSessionToStorage();
-      } else {
-        sendDataToHost({ type: 'SUBMIT_SURVEY', role: myRole, answers: answers });
-      }
-
-      form.style.display = "none";
-      const postSec = document.getElementById('postSurveySection');
-      postSec.style.display = "block";
-
-      const urlBox = document.getElementById('testplayUrlList');
-      if (generatedUrls.PL1) {
-        urlBox.innerHTML = `
-          <b>テストプレイ用 各PL URL一覧:</b><br>
-          PL1: <a href="${generatedUrls.PL1}" target="_blank" style="color:var(--accent);">${generatedUrls.PL1}</a><br>
-          PL2: <a href="${generatedUrls.PL2}" target="_blank" style="color:var(--yellow);">${generatedUrls.PL2}</a><br>
-          PL3: <a href="${generatedUrls.PL3}" target="_blank" style="color:var(--purple);">${generatedUrls.PL3}</a>
-        `;
-      }
-    }
-
-    function saveSessionToStorage() {
-      try {
-        let history = JSON.parse(localStorage.getItem('coop_game_history') || "[]");
-        const idx = history.findIndex(s => s.sessionId === currentSessionData.sessionId);
-        if (idx >= 0) history[idx] = currentSessionData;
-        else history.push(currentSessionData);
-        localStorage.setItem('coop_game_history', JSON.stringify(history));
-      } catch(e) {
-        console.error("Storage save error:", e);
-      }
-    }
-
-    function openDataHistoryModal() {
-      const modal = document.getElementById('historyModal');
-      const list = document.getElementById('historyDataList');
-      modal.style.display = "block";
-      list.innerHTML = "";
-
-      const history = JSON.parse(localStorage.getItem('coop_game_history') || "[]");
-      if (history.length === 0) {
-        list.innerHTML = "<div style='color:var(--text-muted);'>まだ保存されたプレイ履歴がありません。</div>";
-        return;
-      }
-
-      history.reverse().forEach((s, idx) => {
-        const item = document.createElement('div');
-        item.style.background = "#090d16";
-        item.style.border = "1px solid var(--border)";
-        item.style.borderRadius = "6px";
-        item.style.padding = "10px";
-        item.innerHTML = `
-          <div style="font-weight:bold; color:var(--accent);">第 ${history.length - idx} 回プレイ [${s.sessionId}]</div>
-          <div>結果: <b style="color:${s.clearStatus === 'SUCCESS' ? 'var(--green)' : 'var(--yellow)'};">${s.clearStatus}</b></div>
-          <div>開始: ${s.startTime} / 終了: ${s.endTime || '進行中'}</div>
-          <div>チャット件数: ${s.chatLog.length} 件 / エラー件数: ${s.errorLogs.length} 件</div>
-          <div>アンケート回答数: ${s.surveys.length} 件</div>
-        `;
-        list.appendChild(item);
-      });
-    }
-
-    function closeDataHistoryModal() {
-      document.getElementById('historyModal').style.display = "none";
-    }
-
-    function exportHistoryJson() {
-      const historyStr = localStorage.getItem('coop_game_history') || "[]";
-      const blob = new Blob([historyStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `coop_game_history_${Date.now()}.json`;
-      a.click();
-    }
-
-    function initClientPreConnection() {
-      peer = new Peer(peerConfig);
-
-      peer.on('error', err => {
-        console.error("PeerJS Error:", err);
-      });
-
-      peer.on('open', id => {
-        hostConn = peer.connect(hostPeerId, { reliable: true });
-
-        hostConn.on('open', () => {
-          if (myRole) {
-            hostConn.send({ type: 'HELLO_ROLE', role: myRole });
-          }
-          while (outboundQueue.length > 0) {
-            hostConn.send(outboundQueue.shift());
-          }
-        });
-
-        hostConn.on('data', data => {
-          handleDataAsClient(data);
-        });
-
-        hostConn.on('close', () => {
-          console.warn("ホスト切断検知");
-        });
-      });
-    }
-
-    function handleDataAsClient(data) {
-      if (data.type === 'SYNC_CURRENT_STATE') {
-        currentPhase = data.phase;
-        readyStatus = data.readyStatus;
-        if (data.assignedManuals) assignedManualByRole = data.assignedManuals;
-        pl2Passcodes = data.passcodes;
-        lineCButtonsByRole = data.lineCButtons;
-        bTargetPasscode = data.bPass;
-        bParityTarget = data.bParity;
-
-        if (data.progress) {
-          pipelineData.A.step3.solved = data.progress.aSolved;
-          pipelineData.B.step3.solved = data.progress.bSolved;
-          lineCSolved = data.progress.cSolved;
-          currentTargetNumC = data.progress.cTarget;
-          masterMessages = data.progress.messages || [];
-        }
-
-        applyPhaseUI();
-        initGameView();
-      } else if (data.type === 'PHASE_CHANGE') {
-        currentPhase = data.phase;
-        bParityTarget = data.bParity;
-        if (data.message) masterMessages.push(data.message);
-        applyPhaseUI();
-        initGameView();
-      } else if (data.type === 'UPDATE_READY_STATUS') {
-        readyStatus = data.readyStatus;
-      } else if (data.type === 'TIMER_SYNC') {
-        otpRemainingSec = data.otpSec;
-        pl2Passcodes = data.passcodes;
-        if (myRole === "PL1") renderOtpPanel();
-      } else if (data.type === 'CHAT') {
-        masterMessages.push(data.message);
-        updateUnreadBadges();
-        sendBrowserNotification(data.message.sender, data.message.text);
-      } else if (data.type === 'SOLVED') {
-        if (data.line === 'C') lineCSolved = true;
-        else pipelineData[data.line].step3.solved = true;
-        renderModules();
-        updateProgress();
-      } else if (data.type === 'SEQ_UPDATE') {
-        currentTargetNumC = data.nextTarget;
-        renderModules();
-      } else if (data.type === 'SEQ_RESET') {
-        currentTargetNumC = 1;
-        lineCButtonsByRole = data.buttons;
-        renderModules();
-      } else if (data.type === 'PL_UNLOCK_SUCCESS') {
-        pl2Unlocked[data.moduleId] = true;
-        renderModules();
-      } else if (data.type === 'END_GAME') {
-        endGame(data.reason);
-      }
-    }
-
-    function initGameView() {
-      applyLayoutByRole();
-      renderManuals();
-      renderOtpPanel();
-      renderModules();
-      renderChatLog();
     }
 
     function renderManuals() {
@@ -1373,17 +1200,22 @@
         `).join('');
 
         card.innerHTML = `
-          <div class="integrated-manual-header">
-            <span>📖 【${manual.lineName}】 解除マニュアル</span>
-            <span style="font-size:0.8rem; color:var(--yellow);">所持担当: ${activeRole}</span>
+          <div class="integrated-manual-header" onclick="toggleManualCollapse()">
+            <span>📖 【${manual.lineName}】 解除マニュアル (常時閲覧可)</span>
+            <span style="font-size:0.8rem; color:var(--yellow);">担当: ${activeRole} [${manualCollapsed ? '▼ 開く' : '▲ 閉じる'}]</span>
           </div>
-          <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">${manual.summary}</div>
-          <div class="integrated-manual-body">${stepsHtml}</div>
+          <div style="display:${manualCollapsed ? 'none' : 'block'};">
+            <div style="font-size:0.85rem; color:var(--text-muted); margin-top:8px;">${manual.summary}</div>
+            <div class="integrated-manual-body">${stepsHtml}</div>
+          </div>
         `;
         container.appendChild(card);
       }
     }
 
+    // =========================================================================
+    // レイアウト・タブ切り替え
+    // =========================================================================
     function getActiveViewRole() {
       return (myRole === 'HOST') ? hostViewingRole : myRole;
     }
@@ -1395,13 +1227,11 @@
       const modulesSection = document.getElementById('modulesSection');
       const mainGrid = document.getElementById('gameMainGrid');
       const pl3Banner = document.getElementById('pl3Banner');
-      const chatBottomMemoSection = document.getElementById('chatBottomMemoSection');
 
       if (activeRole === "PL2") {
         pl2Bar.style.display = "flex";
         pl3Banner.style.display = "none";
         mainGrid.className = "single-view";
-        chatBottomMemoSection.style.display = "none";
         switchPl2Tab(pl2ActiveTab);
       } else if (activeRole === "PL3") {
         pl2Bar.style.display = "none";
@@ -1409,14 +1239,12 @@
         mainGrid.className = "main-grid";
         modulesSection.style.display = "flex";
         chatSection.style.display = "flex";
-        chatBottomMemoSection.style.display = "flex";
       } else {
         pl2Bar.style.display = "none";
         pl3Banner.style.display = "none";
         mainGrid.className = "main-grid";
         modulesSection.style.display = "flex";
         chatSection.style.display = "flex";
-        chatBottomMemoSection.style.display = "flex";
       }
     }
 
@@ -1424,11 +1252,9 @@
       pl2ActiveTab = tab;
       const modulesSection = document.getElementById('modulesSection');
       const chatSection = document.getElementById('chatSection');
-      const pl2MemoSection = document.getElementById('pl2MemoSection');
 
       document.getElementById('pl2TabBtn-module').classList.toggle('active', tab === 'module');
       document.getElementById('pl2TabBtn-chat').classList.toggle('active', tab === 'chat');
-      document.getElementById('pl2TabBtn-memo').classList.toggle('active', tab === 'memo');
 
       if (tab === 'chat') {
         document.getElementById('pl2ChatUnread').style.display = 'none';
@@ -1436,88 +1262,73 @@
 
       modulesSection.style.display = (tab === 'module') ? "flex" : "none";
       chatSection.style.display = (tab === 'chat') ? "flex" : "none";
-      pl2MemoSection.style.display = (tab === 'memo') ? "flex" : "none";
 
       syncMyStateToHost({ activeTab: tab });
     }
 
     function syncMyStateToHost(partialUpdate = {}) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || !roomRef) return;
       if (!plClientStates[myRole]) plClientStates[myRole] = {};
       Object.assign(plClientStates[myRole], partialUpdate);
 
-      saveLocalState();
-
-      sendDataToHost({
-        type: 'PL_FULL_STATE_SYNC',
-        role: myRole,
-        state: plClientStates[myRole]
-      });
+      roomRef.child(`clientStates/${myRole}`).update(partialUpdate);
     }
 
-    function sendErrorLog(detail) {
-      if (myRole === 'HOST') {
-        hostLog(`【間違えた入力】[HOST試行] ${detail}`, 'error');
-        currentSessionData.errorLogs.push({ time: new Date().toLocaleTimeString(), sender: 'HOST', detail: detail });
-      } else {
-        sendDataToHost({ type: 'LOG_ERROR', senderRole: myRole, detail: detail });
+    function applyPlStateToHostScreen(role, state) {
+      if (!state) return;
+      const chatInput = document.getElementById('chatInput');
+      if (chatInput && document.activeElement !== chatInput) {
+        chatInput.value = state.chatInput || "";
+        document.getElementById('charCount').textContent = (state.chatInput || "").length;
       }
-    }
-
-    function handleChatInput(val) {
-      checkInput();
-      syncMyStateToHost({ chatInput: val });
-    }
-    function handlePlMemoInput(val) {
-      playerMemos[getActiveViewRole()] = val;
-      syncMyStateToHost({ memo: val });
-    }
-    function handlePl2MemoInput(val) {
-      playerMemos.PL2 = val;
-      syncMyStateToHost({ memo: val });
-    }
-
-    function saveLocalState() {
-      try {
-        localStorage.setItem('coop_game_memo', playerMemos[myRole] || "");
-      } catch(e) {}
-    }
-    function loadLocalState() {
-      try {
-        const savedMemo = localStorage.getItem('coop_game_memo');
-        if (savedMemo) {
-          const ta = document.getElementById('chatMemoTextarea');
-          if (ta) ta.value = savedMemo;
-          const ta2 = document.getElementById('pl2DedicatedTextarea');
-          if (ta2) ta2.value = savedMemo;
+      if (role === 'PL2') {
+        if (state.activeTab && state.activeTab !== pl2ActiveTab) {
+          switchPl2Tab(state.activeTab);
         }
-      } catch(e) {}
-    }
-
-    function requestNotificationPermission() {
-      if (!("Notification" in window)) {
-        alert("お使いのブラウザは通知に対応していません");
-        return;
-      }
-      Notification.requestPermission().then(permission => {
-        if (permission === "granted") {
-          alert("通知が許可されました！メッセージ受信時に通知されます。");
+        if (state.numpad !== undefined) {
+          numpadInputB = state.numpad;
+          const np = document.getElementById('numpadDisplay');
+          if (np) np.textContent = numpadInputB || "---";
         }
-      });
+      }
+      if (role === 'PL1') {
+        const b2In = document.getElementById('b2Input');
+        if (b2In) b2In.value = state.b2Input || "";
+        const b2Badge = document.getElementById('b2ResultBadge');
+        if (b2Badge) b2Badge.textContent = state.b2Key || "---";
+      }
+      renderModules();
     }
 
-    function sendBrowserNotification(sender, text) {
-      if (sender === myRole) return;
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification(`💬 [${sender}] からメッセージ`, { body: text });
+    function hostChangeView(role) {
+      hostViewingRole = role;
+      document.querySelectorAll('#hostRoleSwitcher .role-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `host-view-${role}`);
+      });
+      applyLayoutByRole();
+      renderManuals();
+      renderModules();
+
+      if (plClientStates[role]) {
+        applyPlStateToHostScreen(role, plClientStates[role]);
       }
     }
 
+    // =========================================================================
+    // OTPパネル描画（1時間更新）
+    // =========================================================================
     function renderOtpPanel() {
       const activeRole = getActiveViewRole();
       const panel = document.getElementById('otpPanel');
+      if (!panel) return;
+
       if (activeRole === "PL1") {
         panel.style.display = "flex";
+        const now = new Date();
+        const remMin = 59 - now.getMinutes();
+        const remSec = 59 - now.getSeconds();
+        const remText = `${String(remMin).padStart(2, '0')}分${String(remSec).padStart(2, '0')}秒`;
+
         let itemsHtml = "";
         for (const [modId, pass] of Object.entries(pl2Passcodes)) {
           itemsHtml += `
@@ -1530,7 +1341,7 @@
         panel.innerHTML = `
           <div class="otp-panel-header">
             <span>🔑 モジュール解除番号一覧:</span>
-            <span class="otp-timer-box">更新まで: <b id="otpTimerText" style="color:var(--yellow);">${otpRemainingSec}秒</b> (30秒毎に変化)</span>
+            <span class="otp-timer-box">次の毎時00分更新まで: <b id="otpTimerText" style="color:var(--yellow);">${remText}</b> (1時間毎に変化)</span>
           </div>
           <div class="otp-items-container">${itemsHtml}</div>
         `;
@@ -1539,8 +1350,12 @@
       }
     }
 
+    // =========================================================================
+    // モジュール描画（SVG画像対応）
+    // =========================================================================
     function renderModules() {
       const container = document.getElementById('modulesContainer');
+      if (!container) return;
       container.innerHTML = "";
       const activeRole = getActiveViewRole();
       if (!activeRole) return;
@@ -1700,13 +1515,14 @@
             `;
           }
         } else {
+          // ラインA：SVG画像による記号表示
           if (stepNum === 1) {
             stepContent = `
               <div class="step1-box">
                 <div class="hover-sensor">
                   <span class="sensor-placeholder" style="color:var(--text-muted); font-size:0.75rem;">[ 乗せる ]</span>
                   <div class="sensor-secret">
-                    <div class="secret-symbol" style="color:${line.step1.hex};">${line.step1.symbol}</div>
+                    ${renderSymbolImg(line.step1.symbol, line.step1.hex, 38)}
                     <div class="secret-color" style="color:${line.step1.hex};">${line.step1.colorName}</div>
                   </div>
                 </div>
@@ -1719,9 +1535,9 @@
             let tableRows = inSymbolsA.map(s => {
               let cells = colors.map(c => {
                 const res = mData[s][c.name];
-                return `<td><span class="cell-sym" style="color:${res.hex};">${res.sym}</span><br><span class="cell-col" style="color:${res.hex};">${res.col}</span></td>`;
+                return `<td>${renderSymbolImg(res.sym, res.hex, 24)}<span class="cell-col" style="color:${res.hex};">${res.col}</span></td>`;
               }).join('');
-              return `<tr><th class="row-header">${s}</th>${cells}</tr>`;
+              return `<tr><th class="row-header">${renderSymbolImg(s, "#f8fafc", 26)}</th>${cells}</tr>`;
             }).join('');
 
             stepContent = `
@@ -1741,17 +1557,19 @@
               if (plClientStates[activeRole].curCol) curCol = plClientStates[activeRole].curCol;
             }
 
+            const selectedSymPreview = curSym ? renderSymbolImg(curSym, "#ffffff", 24) : "未選択";
+
             stepContent = `
               <div class="step3-box">
                 <div class="selected-status-bar">
-                  <span>選択中: 記号 <b style="font-size:1.2rem; color:#fff;">[ ${curSym || "未選択"} ]</b></span>
-                  <span>色 <b style="font-size:1.1rem; color:#fff;">[ ${curCol || "未選択"} ]</b></span>
+                  <span style="display:flex; align-items:center; gap:6px;">選択中: 記号 <b style="color:#fff; display:inline-flex; align-items:center;">[ ${selectedSymPreview} ]</b></span>
+                  <span>色 <b style="font-size:1.05rem; color:#fff;">[ ${curCol || "未選択"} ]</b></span>
                 </div>
 
                 <div class="selection-group">
                   <div class="selection-label">① 記号を選ぶ:</div>
                   <div class="selector-row">
-                    ${line.step3.optionsSym.map(s => `<button type="button" class="sym-btn ${curSym === s ? 'selected' : ''}" onclick="selectSym('${lineKey}', '${s}')" ${line.step3.solved ? 'disabled' : ''}>${s}</button>`).join('')}
+                    ${line.step3.optionsSym.map(s => `<button type="button" class="sym-btn ${curSym === s ? 'selected' : ''}" onclick="selectSym('${lineKey}', '${s}')" ${line.step3.solved ? 'disabled' : ''}>${renderSymbolImg(s, "#f8fafc", 30)}</button>`).join('')}
                   </div>
                 </div>
                 <div class="selection-group">
@@ -1774,6 +1592,9 @@
       });
     }
 
+    // =========================================================================
+    // モジュール操作アクション（Firebase DB更新）
+    // =========================================================================
     function tryUnlock(btnEl, moduleId) {
       if (myRole === 'HOST') return;
       const box = btnEl.closest('.lock-box');
@@ -1784,12 +1605,12 @@
 
       if (val === expected) {
         pl2Unlocked[moduleId] = true;
+        roomRef.child(`pl2Unlocked/${moduleId}`).set(true);
+        pushAuditLog(`【ロック解除】[${myRole}] がモジュール [${moduleId}] の画面ロック解除に成功`, 'info');
         renderModules();
-        syncMyStateToHost({ unlocked: pl2Unlocked });
-        sendDataToHost({ type: 'PL_UNLOCK_SUCCESS', role: myRole, moduleId: moduleId });
       } else {
         err.textContent = "エラー";
-        sendErrorLog(`モジュール ${moduleId} ロック解除エラー`);
+        pushAuditLog(`【間違えた入力】[${myRole}] モジュール ${moduleId} ロック解除エラー`, 'error');
       }
     }
 
@@ -1824,7 +1645,7 @@
         msg.textContent = "エラー";
         msg.style.color = "var(--red)";
         syncMyStateToHost({ b2Key: "ERROR" });
-        sendErrorLog(`[B-2] パスワード出力エラー`);
+        pushAuditLog(`【間違えた入力】[${myRole}] [B-2] パスワード出力エラー`, 'error');
       }
     }
 
@@ -1854,11 +1675,12 @@
       if (cur.sym === line.step3.targetSym && cur.col === line.step3.targetCol) {
         line.step3.solved = true;
         resSpan.innerHTML = "<span style='color:var(--green);'>解除完了</span>";
-        sendDataToHost({ type: 'SOLVED', line: lineKey });
+        roomRef.child('progress/aSolved').set(true);
+        pushAuditLog(`【解除成功】[${myRole}] が [ライン${lineKey}] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        sendErrorLog(`[ライン${lineKey}] 認証エラー`);
+        pushAuditLog(`【間違えた入力】[${myRole}] [ライン${lineKey}] 認証エラー`, 'error');
       }
     }
 
@@ -1896,24 +1718,29 @@
       if (numpadInputB === bTargetPasscode) {
         pipelineData[lineKey].step3.solved = true;
         resSpan.innerHTML = "<span style='color:var(--green);'>解除完了</span>";
-        sendDataToHost({ type: 'SOLVED', line: lineKey });
+        roomRef.child('progress/bSolved').set(true);
+        pushAuditLog(`【解除成功】[${myRole}] が [ラインB] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        sendErrorLog(`[ラインB] テンキー認証エラー`);
+        pushAuditLog(`【間違えた入力】[${myRole}] [ラインB] テンキー認証エラー`, 'error');
       }
     }
 
     function pressSeqBtn(num) {
-      if (myRole === 'HOST') return;
-      if (lineCSolved) return;
+      if (myRole === 'HOST' || lineCSolved) return;
       if (num === currentTargetNumC) {
         const pressed = currentTargetNumC;
-        currentTargetNumC++;
-        sendDataToHost({ type: 'SEQ_UPDATE', pressedNum: pressed, nextTarget: currentTargetNumC });
-        if (currentTargetNumC > 12) {
+        const nextTarget = currentTargetNumC + 1;
+        currentTargetNumC = nextTarget;
+
+        if (nextTarget > 12) {
           lineCSolved = true;
-          sendDataToHost({ type: 'SOLVED', line: 'C' });
+          roomRef.child('progress').update({ cTarget: nextTarget, cSolved: true });
+          pushAuditLog(`【解除成功】[${myRole}] が [ラインC] の最終番号を押下し解除完了！`, 'info');
+        } else {
+          roomRef.child('progress/cTarget').set(nextTarget);
+          pushAuditLog(`【正しい入力】[ラインC] ${myRole} が番号 [${pressed}] を押下 (次目標: [${nextTarget}])`);
         }
         renderModules();
       } else {
@@ -1921,26 +1748,54 @@
         const expected = currentTargetNumC;
         currentTargetNumC = 1;
         const shuffled = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5);
-        lineCButtonsByRole.PL1 = shuffled.slice(0, 4).sort((a,b) => a - b);
-        lineCButtonsByRole.PL2 = shuffled.slice(4, 8).sort((a,b) => a - b);
-        lineCButtonsByRole.PL3 = shuffled.slice(8, 12).sort((a,b) => a - b);
-        sendDataToHost({ type: 'SEQ_RESET', wrongNum: wrong, expectedNum: expected, buttons: lineCButtonsByRole });
+        const newButtons = {
+          PL1: shuffled.slice(0, 4).sort((a,b) => a - b),
+          PL2: shuffled.slice(4, 8).sort((a,b) => a - b),
+          PL3: shuffled.slice(8, 12).sort((a,b) => a - b)
+        };
+        lineCButtonsByRole = newButtons;
+        roomRef.update({
+          'progress/cTarget': 1,
+          lineCButtons: newButtons
+        });
+        pushAuditLog(`【間違えた入力】[ラインC] ${myRole} が誤って [${wrong}] を押下 (正解: [${expected}]) ➜ リセット＆再シャッフル`, 'error');
         renderModules();
       }
+    }
+
+    function updateProgress() {
+      let count = 0;
+      if (pipelineData.A.step3.solved) count++;
+      if (pipelineData.B.step3.solved) count++;
+      if (lineCSolved) count++;
+      document.getElementById('syncProgress').textContent = `${count} / 3 完了`;
+    }
+
+    // =========================================================================
+    // チャット処理（二重表示バグ修正済み）
+    // =========================================================================
+    function handleChatInput(val) {
+      checkInput();
+      syncMyStateToHost({ chatInput: val });
     }
 
     function checkInput() {
       const input = document.getElementById('chatInput');
       const sendBtn = document.getElementById('sendBtn');
       const counter = document.getElementById('charCount');
+      if (!input || !sendBtn || !counter) return;
       counter.textContent = input.value.length;
-      sendBtn.disabled = (input.value.length === 0 || input.value.length > 40 || currentPhase !== 'DEFUSE');
+      sendBtn.disabled = (myRole === 'HOST' || input.value.length === 0 || input.value.length > 40 || currentPhase !== 'DEFUSE');
     }
 
     function renderChatLog() {
       const log = document.getElementById('chatLog');
+      if (!log) return;
       log.innerHTML = "";
+
+      // displayedMessageIds に含まれる（更新済みの）メッセージのみを描画
       masterMessages.forEach(m => {
+        if (!displayedMessageIds.has(m.id)) return;
         const div = document.createElement('div');
         div.className = `chat-msg ${m.isSystem ? 'system' : (m.sender === myRole ? 'mine' : '')}`;
         div.textContent = m.isSystem ? m.text : `${m.sender}: ${m.text}`;
@@ -1950,8 +1805,7 @@
     }
 
     function updateUnreadBadges() {
-      const activeRole = getActiveViewRole();
-      const unreadCount = masterMessages.length - displayedMessages.length;
+      const unreadCount = masterMessages.filter(m => !displayedMessageIds.has(m.id)).length;
       const b = document.getElementById('chatUnreadCount');
       if (unreadCount > 0) {
         b.style.display = "inline";
@@ -1968,7 +1822,8 @@
     function triggerChatRefresh() {
       if (myRole === 'PL3' && pl3CooldownRemaining > 0) return;
 
-      displayedMessages = [...masterMessages];
+      // 未読メッセージをすべて表示済みセットへ登録
+      masterMessages.forEach(m => displayedMessageIds.add(m.id));
       renderChatLog();
       updateUnreadBadges();
 
@@ -1996,42 +1851,201 @@
     }
 
     function sendMessage() {
-      if (myRole === 'HOST' || currentPhase !== 'DEFUSE') return;
+      if (myRole === 'HOST' || currentPhase !== 'DEFUSE' || !roomRef) return;
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text || text.length > 40) return;
 
-      const activeRole = getActiveViewRole();
-      const msgObj = { sender: activeRole, text: text, isSystem: false };
-      masterMessages.push(msgObj);
-      currentSessionData.chatLog.push(msgObj);
-      displayedMessages.push(msgObj);
+      // Firebaseへのpushのみを行い、child_addedイベント経由で1回だけ描画する（二重表示防止）
+      const newMsgRef = roomRef.child('messages').push();
+      displayedMessageIds.add(newMsgRef.key);
 
-      sendDataToHost({ type: 'CHAT', message: msgObj });
+      newMsgRef.set({
+        sender: myRole,
+        text: text,
+        isSystem: false,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+
       input.value = "";
       checkInput();
-      renderChatLog();
-      updateUnreadBadges();
       syncMyStateToHost({ chatInput: "" });
     }
 
-    function updateProgress() {
-      let count = 0;
-      if (pipelineData.A.step3.solved) count++;
-      if (pipelineData.B.step3.solved) count++;
-      if (lineCSolved) count++;
-      document.getElementById('syncProgress').textContent = `${count} / 3 完了`;
+    // =========================================================================
+    // 終了処理・アンケート・ログ管理
+    // =========================================================================
+    function endGame(reason) {
+      currentPhase = 'FINISHED';
+      currentSessionData.endTime = new Date().toISOString();
+      currentSessionData.clearStatus = (reason === "CLEAR") ? "SUCCESS" : "TIMEOUT_21";
+      saveSessionToStorage();
+
+      if (myRole === 'HOST') {
+        if (reason === "CLEAR") hostLog("【実験クリア】全ラインが解除されました！", 'info');
+        else hostLog("【作戦時間終了】21:00を迎えました。アンケートへ移行します。", 'warn');
+      }
+
+      const title = document.getElementById('resultTitle');
+      const desc = document.getElementById('resultDesc');
+      if (reason === "CLEAR") {
+        title.textContent = "🎉 全ライン解除成功！";
+        title.style.color = "var(--green)";
+        desc.textContent = "お疲れ様でした。全てのモジュールが解除されました。ゲーム内アンケートにご協力ください。";
+      } else {
+        title.textContent = "⌛ 作戦終了 (21:00)";
+        title.style.color = "var(--red)";
+        desc.textContent = "本日の作戦時間（21:00）が終了しました。ゲーム内アンケートにご協力ください。";
+      }
+      setView('view-result');
     }
 
-    function sendDataToHost(data) {
-      data.senderRole = getActiveViewRole();
-      if (myRole === 'HOST') {
-        broadcastToClients(data);
-        handleDataAsHost(null, data);
-      } else if (hostConn && hostConn.open) {
-        hostConn.send(data);
+    function submitGameSurvey(e) {
+      e.preventDefault();
+      const form = e.target;
+      const answers = {
+        commRating: form.comm_rating.value,
+        prepRating: form.prep_rating.value,
+        feedback: form.free_feedback.value
+      };
+
+      if (roomRef) {
+        roomRef.child(`surveys/${myRole}`).set(answers);
+      }
+      currentSessionData.surveys.push({ role: myRole, answers: answers });
+      saveSessionToStorage();
+
+      form.style.display = "none";
+      const postSec = document.getElementById('postSurveySection');
+      postSec.style.display = "block";
+
+      const urlBox = document.getElementById('testplayUrlList');
+      if (generatedUrls.PL1) {
+        urlBox.innerHTML = `
+          <b>テストプレイ用 各PL URL一覧:</b><br>
+          PL1: <a href="${generatedUrls.PL1}" target="_blank" style="color:var(--accent);">${generatedUrls.PL1}</a><br>
+          PL2: <a href="${generatedUrls.PL2}" target="_blank" style="color:var(--yellow);">${generatedUrls.PL2}</a><br>
+          PL3: <a href="${generatedUrls.PL3}" target="_blank" style="color:var(--purple);">${generatedUrls.PL3}</a>
+        `;
+      }
+    }
+
+    function copyRoleUrl(role) {
+      const input = document.getElementById(`url-${role}`);
+      const textToCopy = input ? input.value : generatedUrls[role];
+      if (!textToCopy) return;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          alert(`【コピー成功】\n${role} 用のURLをコピーしました！`);
+        }).catch(() => fallbackCopyText(textToCopy));
       } else {
-        outboundQueue.push(data);
+        fallbackCopyText(textToCopy);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const tempTextarea = document.createElement("textarea");
+      tempTextarea.value = text;
+      tempTextarea.style.position = "fixed";
+      tempTextarea.style.top = "-9999px";
+      document.body.appendChild(tempTextarea);
+      tempTextarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempTextarea);
+      alert("URLをコピーしました！");
+    }
+
+    function hostLog(msg, type = 'normal') {
+      const box = document.getElementById('hostLogBox');
+      if (!box) return;
+      const now = new Date();
+      const time = now.toTimeString().split(' ')[0];
+      let color = '#22c55e';
+      if (type === 'error') color = '#f43f5e';
+      if (type === 'warn') color = '#eab308';
+      if (type === 'chat') color = '#38bdf8';
+      if (type === 'info') color = '#c084fc';
+
+      box.innerHTML += `<div style="color:${color}; margin-bottom:3px;">[${time}] ${msg}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearHostLog() {
+      const box = document.getElementById('hostLogBox');
+      if (box) box.innerHTML = "";
+    }
+
+    function toggleConsoleBody() {
+      const area = document.getElementById('consoleBodyArea');
+      area.style.display = (area.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function saveSessionToStorage() {
+      try {
+        let history = JSON.parse(localStorage.getItem('coop_game_history') || "[]");
+        const idx = history.findIndex(s => s.sessionId === currentSessionData.sessionId);
+        if (idx >= 0) history[idx] = currentSessionData;
+        else history.push(currentSessionData);
+        localStorage.setItem('coop_game_history', JSON.stringify(history));
+      } catch(e) {}
+    }
+
+    function openDataHistoryModal() {
+      const modal = document.getElementById('historyModal');
+      const list = document.getElementById('historyDataList');
+      modal.style.display = "block";
+      list.innerHTML = "";
+
+      const history = JSON.parse(localStorage.getItem('coop_game_history') || "[]");
+      if (history.length === 0) {
+        list.innerHTML = "<div style='color:var(--text-muted);'>まだ保存されたプレイ履歴がありません。</div>";
+        return;
+      }
+
+      history.slice().reverse().forEach((s, idx) => {
+        const item = document.createElement('div');
+        item.style.background = "#090d16";
+        item.style.border = "1px solid var(--border)";
+        item.style.borderRadius = "6px";
+        item.style.padding = "10px";
+        item.innerHTML = `
+          <div style="font-weight:bold; color:var(--accent);">第 ${history.length - idx} 回プレイ [${s.sessionId}]</div>
+          <div>結果: <b style="color:${s.clearStatus === 'SUCCESS' ? 'var(--green)' : 'var(--yellow)'};">${s.clearStatus}</b></div>
+          <div>開始: ${s.startTime} / 終了: ${s.endTime || '進行中'}</div>
+          <div>チャット件数: ${s.chatLog.length} 件 / エラー件数: ${s.errorLogs.length} 件</div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function closeDataHistoryModal() {
+      document.getElementById('historyModal').style.display = "none";
+    }
+
+    function exportHistoryJson() {
+      const historyStr = localStorage.getItem('coop_game_history') || "[]";
+      const blob = new Blob([historyStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `coop_game_history_${Date.now()}.json`;
+      a.click();
+    }
+
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) return;
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          alert("通知が許可されました！");
+        }
+      });
+    }
+
+    function sendBrowserNotification(sender, text) {
+      if (sender === myRole) return;
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(`💬 [${sender}] からメッセージ`, { body: text });
       }
     }
   </script>
