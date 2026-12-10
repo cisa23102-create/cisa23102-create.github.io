@@ -2063,9 +2063,9 @@
             C: data.progress.cClearedAt || missionClearTimes.C || null
           };
           currentSessionData.missionClearTimes = { ...missionClearTimes };
-        }
-        if (data.progress.aSymbol && data.progress.aColor) {
-          applyMissionAState(data.progress.aSymbol, data.progress.aColor);
+          if (data.progress.aSymbol && data.progress.aColor) {
+            applyMissionAState(data.progress.aSymbol, data.progress.aColor);
+          }
         }
 
         if (data.presence && myRole === 'HOST') {
