@@ -312,7 +312,6 @@
     .survey-group textarea, .survey-group input[type="text"] {
       width: 100%; background: #090d16; border: 1px solid var(--border); color: var(--text); padding: 8px; border-radius: 4px; font-size: 0.85rem;
     }
-    .rating-row { display: flex; gap: 12px; align-items: center; }
   </style>
 </head>
 <body>
@@ -425,47 +424,28 @@
   </div>
 
   <div id="view-result" class="view-container">
-    <div class="panel" style="max-width:700px; margin:0 auto; padding:24px;">
+    <div class="panel" style="max-width:760px; margin:0 auto; padding:24px;">
       <h2 id="resultTitle" style="color:var(--accent); margin-bottom:8px; text-align:center;">タスク終了</h2>
-      <p id="resultDesc" style="color:var(--text-muted); margin-bottom:20px; text-align:center;">お疲れ様でした。以下のゲーム内アンケートにご回答ください。</p>
+      <p id="resultDesc" style="color:var(--text-muted); margin-bottom:20px; text-align:center;">お疲れ様でした。プレイして思ったこと・感じたことを共有しましょう。</p>
 
-      <form id="gameSurveyForm" onsubmit="submitGameSurvey(event)">
+      <form id="reflectionForm" onsubmit="submitReflection(event)" style="margin-bottom:20px;">
         <div class="survey-group">
-          <label>1. 今回のチームでのコミュニケーションの取りやすさはどうでしたか？ (1: 非常に難しかった 〜 5: 非常に円滑だった)</label>
-          <div class="rating-row">
-            <label><input type="radio" name="comm_rating" value="1" required> 1</label>
-            <label><input type="radio" name="comm_rating" value="2"> 2</label>
-            <label><input type="radio" name="comm_rating" value="3"> 3</label>
-            <label><input type="radio" name="comm_rating" value="4"> 4</label>
-            <label><input type="radio" name="comm_rating" value="5"> 5</label>
-          </div>
+          <label>思ったこと・感じたこと</label>
+          <textarea name="reflection_text" rows="4" required placeholder="プレイしてみて思ったこと、感じたこと、伝えたいことなどを自由に書いてください"></textarea>
         </div>
 
-        <div class="survey-group">
-          <label>2. 準備フェイズ（マニュアル読み込み）は役に立ちましたか？ (1: 全く役に立たなかった 〜 5: 大いに役立った)</label>
-          <div class="rating-row">
-            <label><input type="radio" name="prep_rating" value="1" required> 1</label>
-            <label><input type="radio" name="prep_rating" value="2"> 2</label>
-            <label><input type="radio" name="prep_rating" value="3"> 3</label>
-            <label><input type="radio" name="prep_rating" value="4"> 4</label>
-            <label><input type="radio" name="prep_rating" value="5"> 5</label>
-          </div>
-        </div>
-
-        <div class="survey-group">
-          <label>3. 連携で難しかった点、工夫した点があればご記入ください。</label>
-          <textarea name="free_feedback" rows="4" placeholder="（例: チャットの返信タイミング、記号の伝え方など）"></textarea>
-        </div>
-
-        <div style="text-align:center; margin-top:20px;">
-          <button type="submit" class="btn-success" style="padding:10px 28px; font-size:1rem;">アンケートを送信して完了</button>
+        <div style="text-align:center; margin-top:16px;">
+          <button type="submit" class="btn-success" style="padding:10px 28px; font-size:1rem;">投稿してお互いの感想を見る</button>
         </div>
       </form>
 
-      <div id="postSurveySection" style="display:none; margin-top:24px; border-top:1px solid var(--border); padding-top:20px; text-align:center;">
-        <h3 style="color:var(--green); margin-bottom:12px;">✅ 回答を保存しました。ご協力ありがとうございました！</h3>
+      <div id="postReflectionSection" style="display:none; margin-top:20px; border-top:1px solid var(--border); padding-top:20px;">
+        <h3 style="color:var(--green); margin-bottom:14px; text-align:center;">💬 みんなの感想・共有</h3>
+        <div id="sharedReflectionsList" style="display:flex; flex-direction:column; gap:12px; margin-bottom:18px;"></div>
         <div id="testplayUrlList" style="text-align:left; background:#090d16; padding:12px; border-radius:6px; font-size:0.85rem; margin-bottom:14px;"></div>
-        <button class="btn-primary" onclick="location.reload()">トップへ戻る</button>
+        <div style="text-align:center;">
+          <button class="btn-primary" onclick="location.reload()">トップへ戻る</button>
+        </div>
       </div>
     </div>
   </div>
@@ -498,8 +478,7 @@
 
   <script>
     // =========================================================================
-    // 【重要】Firebase プロジェクトの設定をここに貼り付けてください
-    // Realtime Database を有効化し、テストモード（読み書き許可）に設定してください。
+    // 【重要】Firebase プロジェクトの設定
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyByMDZRsgisP9Ud4dQi5sEfMLhenOHmbzY",
@@ -518,7 +497,6 @@
     // 記号画像（SVG）定義：絵文字化を完全に防ぎ、端末差をなくす
     // =========================================================================
     const SYMBOL_DEFS = {
-      // 入力記号 (A-1 / マトリクス縦軸)
       "in_1": `
         <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="currentColor" stroke-width="8"/>
         <circle cx="50" cy="50" r="14" fill="currentColor"/>
@@ -535,7 +513,6 @@
         <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="currentColor" stroke-width="8"/>
         <polygon points="50,26 74,50 50,74 26,50" fill="currentColor"/>
       `,
-      // 出力記号 (A-3 / マトリクスセル内)
       "out_1": `
         <rect x="14" y="14" width="72" height="72" fill="none" stroke="currentColor" stroke-width="8"/>
         <rect x="14" y="50" width="72" height="36" fill="currentColor"/>
@@ -673,7 +650,6 @@
       C: { type: "sequence_press", name: "ラインC", tagClass: "pipe-C", solved: false }
     };
 
-    // 1時間ごとに決定論的シードで変わるOTPパスワード（ホスト不在でも全クライアントで一致・同期）
     let currentOtpHourKey = "";
     let pl2Passcodes = { "A-2": "719", "B-3": "931", "C-1": "147" };
     let pl2Unlocked = { "A-2": false, "B-3": false, "C-1": false };
@@ -760,10 +736,12 @@
     let b2GeneratedKey = null;
     let numpadInputB = "";
 
-    // チャット重複防止・未読管理
     let masterMessages = [];
     let displayedMessageIds = new Set();
     let initialChatLoaded = false;
+
+    let hasPostedReflection = false;
+    let latestRoomReflections = {};
 
     let clockInterval = null;
 
@@ -809,7 +787,6 @@
       document.getElementById('clockMin1').textContent = min1;
       document.getElementById('clockSec').textContent = s;
 
-      // 1時間ごとにOTPパスワードを更新
       const activeRoomKey = roomId || "default";
       const otpInfo = computeHourlyPasscodes(activeRoomKey, now);
       if (otpInfo.hourKey !== currentOtpHourKey) {
@@ -854,7 +831,6 @@
       const roleParam = params.get('role');
 
       if (!roleParam) {
-        // ホスト管理画面
         myRole = 'HOST';
         roomId = roomParam || localStorage.getItem('active_coop_room_id') || ("room_" + Math.random().toString(36).substring(2, 10));
         localStorage.setItem('active_coop_room_id', roomId);
@@ -868,7 +844,6 @@
         setView('view-game');
         initRoomAsHost(roomId);
       } else {
-        // プレイヤー画面（ホストが開いていなくてもFirebase経由で自律動作）
         roomId = roomParam || "default_room";
         myRole = ['PL1', 'PL2', 'PL3'].includes(roleParam) ? roleParam : 'PL1';
 
@@ -934,7 +909,6 @@
         if (input) input.value = fullUrl;
       });
 
-      // ルームが存在しなければ初期化、存在すれば復元
       roomRef.once('value', snap => {
         if (!snap.exists()) {
           const initialState = generateInitialRoomState(rId);
@@ -951,13 +925,11 @@
       roomRef = db.ref(`rooms/${rId}`);
       currentSessionData.sessionId = rId;
 
-      // ホストが開いていなくても、ルームデータが未作成ならPL側で自動生成する
       roomRef.once('value', snap => {
         if (!snap.exists()) {
           const initialState = generateInitialRoomState(rId);
           roomRef.set(initialState);
         }
-        // オンラインプレゼンス登録
         const presenceRef = roomRef.child(`presence/${role}`);
         presenceRef.set(true);
         presenceRef.onDisconnect().set(false);
@@ -967,7 +939,6 @@
     }
 
     function subscribeToRoomRealtime() {
-      // 1. ルーム基本状態のリアルタイム監視
       roomRef.on('value', snap => {
         const data = snap.val();
         if (!data) return;
@@ -989,6 +960,13 @@
           currentTargetNumC = data.progress.cTarget || 1;
         }
 
+        if (data.reflections) {
+          latestRoomReflections = data.reflections;
+          if (hasPostedReflection || myRole === 'HOST') {
+            renderSharedReflections(latestRoomReflections);
+          }
+        }
+
         if (data.presence && myRole === 'HOST') {
           ['PL1', 'PL2', 'PL3'].forEach(r => {
             const st = document.getElementById(`host-status-${r.toLowerCase()}`);
@@ -1007,7 +985,6 @@
           }
         }
 
-        // 準備完了ボタンの表示更新（クライアント側）
         if (myRole !== 'HOST' && readyStatus[myRole]) {
           const btn = document.getElementById('btnReadyComplete');
           if (btn) {
@@ -1025,7 +1002,6 @@
         renderModules();
         updateProgress();
 
-        // クリア判定
         if (pipelineData.A.step3.solved && pipelineData.B.step3.solved && lineCSolved && currentPhase !== 'FINISHED') {
           roomRef.update({ phase: 'FINISHED', endReason: 'CLEAR' });
         }
@@ -1034,13 +1010,11 @@
         }
       });
 
-      // 2. チャットメッセージのリアルタイム監視（ID管理で二重表示を完全に防止）
       roomRef.child('messages').on('child_added', snap => {
         const msgId = snap.key;
         const msg = snap.val();
         if (!msg) return;
 
-        // 重複チェック
         if (masterMessages.some(m => m.id === msgId)) return;
 
         const msgObj = {
@@ -1058,26 +1032,22 @@
           displayedMessageIds.add(msgId);
           renderChatLog();
         } else {
-          // 自分が送信したメッセージ、または初回ロード時の既存メッセージは即座に表示済みにする
           if (msgObj.sender === myRole || !initialChatLoaded) {
             displayedMessageIds.add(msgId);
             renderChatLog();
           } else {
-            // 他プレイヤーからの新規メッセージは未読バッジを増やし、更新ボタン押下で表示
             updateUnreadBadges();
             sendBrowserNotification(msgObj.sender, msgObj.text);
           }
         }
       });
 
-      // 初回チャット読み込み完了フラグ
       roomRef.child('messages').once('value', () => {
         initialChatLoaded = true;
         masterMessages.forEach(m => displayedMessageIds.add(m.id));
         renderChatLog();
       });
 
-      // 3. 監査ログのリアルタイム監視（ホスト用）
       if (myRole === 'HOST') {
         roomRef.child('auditLogs').on('child_added', snap => {
           const log = snap.val();
@@ -1100,7 +1070,7 @@
     }
 
     // =========================================================================
-    // 準備完了 & フェイズ移行（Firebaseトランザクションでホスト不在でも自動移行）
+    // 準備完了 & フェイズ移行
     // =========================================================================
     function clientSubmitReady() {
       if (myRole === 'HOST') return;
@@ -1127,7 +1097,6 @@
         return roomData;
       }, (error, committed, snapshot) => {
         if (committed && snapshot && snapshot.val().phase === 'DEFUSE') {
-          // 最後の1人が押してDEFUSEに移行した瞬間に開始システムメッセージを送信
           roomRef.child('messages').push({
             sender: "SYSTEM",
             text: "🚀 全員が準備完了しました。解除フェイズを開始します！",
@@ -1515,7 +1484,6 @@
             `;
           }
         } else {
-          // ラインA：SVG画像による記号表示
           if (stepNum === 1) {
             stepContent = `
               <div class="step1-box">
@@ -1793,7 +1761,6 @@
       if (!log) return;
       log.innerHTML = "";
 
-      // displayedMessageIds に含まれる（更新済みの）メッセージのみを描画
       masterMessages.forEach(m => {
         if (!displayedMessageIds.has(m.id)) return;
         const div = document.createElement('div');
@@ -1822,7 +1789,6 @@
     function triggerChatRefresh() {
       if (myRole === 'PL3' && pl3CooldownRemaining > 0) return;
 
-      // 未読メッセージをすべて表示済みセットへ登録
       masterMessages.forEach(m => displayedMessageIds.add(m.id));
       renderChatLog();
       updateUnreadBadges();
@@ -1856,7 +1822,6 @@
       const text = input.value.trim();
       if (!text || text.length > 40) return;
 
-      // Firebaseへのpushのみを行い、child_addedイベント経由で1回だけ描画する（二重表示防止）
       const newMsgRef = roomRef.child('messages').push();
       displayedMessageIds.add(newMsgRef.key);
 
@@ -1873,7 +1838,7 @@
     }
 
     // =========================================================================
-    // 終了処理・アンケート・ログ管理
+    // 終了処理・自由感想共有・ログ管理
     // =========================================================================
     function endGame(reason) {
       currentPhase = 'FINISHED';
@@ -1883,7 +1848,11 @@
 
       if (myRole === 'HOST') {
         if (reason === "CLEAR") hostLog("【実験クリア】全ラインが解除されました！", 'info');
-        else hostLog("【作戦時間終了】21:00を迎えました。アンケートへ移行します。", 'warn');
+        else hostLog("【作戦時間終了】21:00を迎えました。", 'warn');
+        hasPostedReflection = true;
+        document.getElementById('reflectionForm').style.display = "none";
+        document.getElementById('postReflectionSection').style.display = "block";
+        renderSharedReflections(latestRoomReflections);
       }
 
       const title = document.getElementById('resultTitle');
@@ -1891,33 +1860,37 @@
       if (reason === "CLEAR") {
         title.textContent = "🎉 全ライン解除成功！";
         title.style.color = "var(--green)";
-        desc.textContent = "お疲れ様でした。全てのモジュールが解除されました。ゲーム内アンケートにご協力ください。";
+        desc.textContent = "お疲れ様でした。全てのモジュールが解除されました。お互いに思ったこと・感じたことを共有しましょう。";
       } else {
         title.textContent = "⌛ 作戦終了 (21:00)";
         title.style.color = "var(--red)";
-        desc.textContent = "本日の作戦時間（21:00）が終了しました。ゲーム内アンケートにご協力ください。";
+        desc.textContent = "本日の作戦時間（21:00）が終了しました。お互いに思ったこと・感じたことを共有しましょう。";
       }
       setView('view-result');
     }
 
-    function submitGameSurvey(e) {
+    function submitReflection(e) {
       e.preventDefault();
       const form = e.target;
-      const answers = {
-        commRating: form.comm_rating.value,
-        prepRating: form.prep_rating.value,
-        feedback: form.free_feedback.value
+      const text = form.reflection_text.value.trim();
+      if (!text) return;
+
+      const entry = {
+        text: text,
+        postedAt: new Date().toLocaleTimeString()
       };
 
       if (roomRef) {
-        roomRef.child(`surveys/${myRole}`).set(answers);
+        roomRef.child(`reflections/${myRole}`).set(entry);
       }
-      currentSessionData.surveys.push({ role: myRole, answers: answers });
+      latestRoomReflections[myRole] = entry;
+      currentSessionData.surveys.push({ role: myRole, reflection: entry });
       saveSessionToStorage();
 
+      hasPostedReflection = true;
       form.style.display = "none";
-      const postSec = document.getElementById('postSurveySection');
-      postSec.style.display = "block";
+      document.getElementById('postReflectionSection').style.display = "block";
+      renderSharedReflections(latestRoomReflections);
 
       const urlBox = document.getElementById('testplayUrlList');
       if (generatedUrls.PL1) {
@@ -1928,6 +1901,55 @@
           PL3: <a href="${generatedUrls.PL3}" target="_blank" style="color:var(--purple);">${generatedUrls.PL3}</a>
         `;
       }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/\n/g, "<br>");
+    }
+
+    function renderSharedReflections(reflectionsObj) {
+      const container = document.getElementById('sharedReflectionsList');
+      if (!container) return;
+      container.innerHTML = "";
+
+      const rolesOrder = ['PL1', 'PL2', 'PL3', 'HOST'];
+      const entries = Object.entries(reflectionsObj || {}).sort((a, b) => {
+        const ia = rolesOrder.indexOf(a[0]);
+        const ib = rolesOrder.indexOf(b[0]);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div style="background:#090d16; border:1px solid var(--border); border-radius:6px; padding:12px; color:var(--text-muted); text-align:center;">他のメンバーの投稿を待っています...（投稿されると自動でここに表示されます）</div>`;
+        return;
+      }
+
+      entries.forEach(([role, item]) => {
+        const isMe = (role === myRole);
+        const card = document.createElement('div');
+        card.style.background = "#090d16";
+        card.style.border = `1px solid ${isMe ? 'var(--green)' : 'var(--border)'}`;
+        card.style.borderRadius = "8px";
+        card.style.padding = "14px";
+
+        const roleColor = role === 'PL1' ? 'var(--accent)' : role === 'PL2' ? 'var(--yellow)' : role === 'PL3' ? 'var(--purple)' : 'var(--green)';
+
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+            <span style="font-weight:bold; color:${roleColor};">
+              ${escapeHtml(role)} ${isMe ? '(自分)' : ''}
+            </span>
+            <span style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.postedAt || '')}</span>
+          </div>
+          <div style="font-size:0.9rem; line-height:1.65;">${escapeHtml(item.text)}</div>
+        `;
+        container.appendChild(card);
+      });
     }
 
     function copyRoleUrl(role) {
