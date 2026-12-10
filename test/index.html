@@ -1569,6 +1569,11 @@
     let roomFinishedTime = null;
     let roomMissCounts = { PL1: 0, PL2: 0, PL3: 0 };
     let missionClearTimes = { A: null, B: null, C: null };
+    let playerAccess = {
+      PL1: { firstOpenedAt: null, lastOpenedAt: null },
+      PL2: { firstOpenedAt: null, lastOpenedAt: null },
+      PL3: { firstOpenedAt: null, lastOpenedAt: null }
+    };
 
     let pl3CooldownTimer = null;
     let pl3CooldownRemaining = 0;
@@ -1585,6 +1590,11 @@
       chatLog: [],
       errorLogs: [],
       missionClearTimes: { A: null, B: null, C: null },
+      playerAccess: {
+        PL1: { firstOpenedAt: null, lastOpenedAt: null },
+        PL2: { firstOpenedAt: null, lastOpenedAt: null },
+        PL3: { firstOpenedAt: null, lastOpenedAt: null }
+      },
       assignedManuals: assignedManualByRole
     };
 
@@ -2009,6 +2019,8 @@
         const presenceRef = roomRef.child(`presence/${role}`);
         presenceRef.set(true);
         presenceRef.onDisconnect().set(false);
+        roomRef.child(`playerAccess/${role}/lastOpenedAt`).set(openedAt);
+        roomRef.child(`playerAccess/${role}/firstOpenedAt`).transaction(cur => cur || openedAt);
 
         subscribeToRoomRealtime();
       });
@@ -2053,6 +2065,17 @@
             PL2: data.missCounts.PL2 || 0,
             PL3: data.missCounts.PL3 || 0
           };
+        }
+        if (data.playerAccess) {
+          ['PL1', 'PL2', 'PL3'].forEach(r => {
+            const acc = data.playerAccess[r] || {};
+            playerAccess[r] = {
+              firstOpenedAt: acc.firstOpenedAt || (playerAccess[r] && playerAccess[r].firstOpenedAt) || null,
+              lastOpenedAt: acc.lastOpenedAt || (playerAccess[r] && playerAccess[r].lastOpenedAt) || null
+            };
+          });
+          currentSessionData.playerAccess = JSON.parse(JSON.stringify(playerAccess));
+          saveSessionToStorage();
         }
 
         if (data.progress) {
@@ -3342,12 +3365,26 @@
           return acc;
         }, {});
 
+        const rawPlayerAccess = s.playerAccess || playerAccess || {};
+        const formattedPlayerAccess = ['PL1', 'PL2', 'PL3'].reduce((acc, r) => {
+          const entry = rawPlayerAccess[r] || {};
+          const firstMs = entry.firstOpenedAt || null;
+          const lastMs = entry.lastOpenedAt || null;
+          acc[r] = {
+            firstOpenedAtISO: firstMs ? new Date(firstMs).toISOString() : null,
+            firstOpenedAtJST: firstMs ? new Date(firstMs).toLocaleTimeString('ja-JP') : null,
+            lastOpenedAtISO: lastMs ? new Date(lastMs).toISOString() : null,
+            lastOpenedAtJST: lastMs ? new Date(lastMs).toLocaleTimeString('ja-JP') : null
+          };
+          return acc;
+        }, {});
         return {
           playNumber: idx + 1,
           sessionId: s.sessionId,
           status: s.clearStatus,
           startedAt: s.startTime,
           endedAt: s.endTime || null,
+          playerAccess: formattedPlayerAccess,
           missionClearTimes: missionClearSummary,
           summary: {
             totalMessages: (s.chatLog || []).filter(m => !m.isSystem).length,
