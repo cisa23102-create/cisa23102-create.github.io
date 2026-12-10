@@ -2115,12 +2115,42 @@
           }
         }
 
-        if (myRole !== 'HOST' && readyStatus[myRole]) {
+        if (myRole !== 'HOST') {
           const btn = document.getElementById('btnReadyComplete');
           if (btn) {
-            btn.disabled = true;
-            btn.textContent = "準備完了済 (他PL待機中...)";
+            if (readyStatus[myRole]) {
+              btn.disabled = true;
+              btn.textContent = "準備完了済 (他PL待機中...)";
+            } else if (currentPhase === 'PREPARE') {
+              btn.disabled = false;
+              btn.textContent = "準備完了";
+            }
           }
+        }
+
+        if (
+          currentPhase === 'PREPARE' &&
+          readyStatus.PL1 &&
+          readyStatus.PL2 &&
+          readyStatus.PL3 &&
+          roomRef
+        ) {
+          roomRef.transaction(roomData => {
+            if (!roomData) return roomData;
+            if (
+              roomData.phase === 'PREPARE' &&
+              roomData.readyStatus &&
+              roomData.readyStatus.PL1 &&
+              roomData.readyStatus.PL2 &&
+              roomData.readyStatus.PL3
+            ) {
+              roomData.phase = 'DEFUSE';
+              if (!roomData.defuseStartTime) {
+                roomData.defuseStartTime = Date.now();
+              }
+            }
+            return roomData;
+          });
         }
 
         applyPhaseUI();
