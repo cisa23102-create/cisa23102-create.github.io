@@ -40,8 +40,8 @@
     button:hover:not(:disabled), a.btn-link:hover { filter: brightness(1.2); }
     button.btn-primary, a.btn-primary { background: var(--accent); color: #000; }
     button.btn-success, a.btn-success { background: var(--green); color: #000; }
-    button.btn-warning { background: var(--yellow); color: #000; }
-    button.btn-danger { background: var(--red); color: #fff; }
+    button.btn-warning, a.btn-warning { background: var(--yellow); color: #000; }
+    button.btn-danger, a.btn-danger { background: var(--red); color: #fff; }
     button:disabled { opacity: 0.35; cursor: not-allowed; filter: none !important; }
 
     .view-container { display: none; width: 100%; max-width: 1300px; margin: 0 auto; }
@@ -148,7 +148,7 @@
       border-top: 1px dashed var(--border); padding-top: 8px; font-size: 0.83rem; color: var(--text-muted); line-height: 1.6;
     }
     .prepare-notice-box {
-      background: rgba(244, 63, 94, 0.12); border: 1px solid var(--red); border-radius: 6px; padding: 10px 12px; color: #fecdd3; font-size: 0.86rem;
+      background: rgba(244, 63, 94, 0.12); border: 1px solid var(--red); border-radius: 6px; padding: 10px 12px; color: #fecdd3; font-size: 0.86rem; line-height: 1.65;
     }
 
     /* マニュアル常時閲覧カード */
@@ -405,7 +405,7 @@
     <div id="phaseBanner" class="phase-banner">
       <div>
         <span style="font-weight:bold;" id="phaseTitle">【準備フェイズ】</span>
-        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">目的と注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。</span>
+        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">目的・自分の制限・注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。</span>
       </div>
       <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
     </div>
@@ -442,9 +442,9 @@
       </div>
 
       <div class="modules-section" id="modulesSection">
-        <!-- トップ画面（準備フェイズ）案内＆図解 -->
+        <!-- トップ画面（準備フェイズ）案内＆図解＆個人制限 -->
         <div id="prepareGuideContainer" class="prepare-guide-card">
-          <div class="prepare-guide-header">📋 ゲーム開始前のご案内（目的・進行・注意事項）</div>
+          <div class="prepare-guide-header">📋 ゲーム開始前のご案内（目的・制限・注意事項）</div>
           <div class="prepare-guide-block">
             <div>
               <b style="color:var(--accent);">【目的】</b><br>
@@ -483,6 +483,9 @@
                 ・プレイヤーごとに見えている画面や制限が異なるため、1人では完結しません。チャットで情報や手順を共有して全ミッションを解除します。
               </div>
             </div>
+
+            <!-- プレイヤー固有の制限・特徴（ロールごとに自動切替） -->
+            <div id="roleConstraintContainer"></div>
 
             <div>
               <b style="color:var(--yellow);">【進行とマニュアルについて】</b><br>
@@ -638,6 +641,34 @@
     }
 
     // =========================================================================
+    // 各プレイヤー固有の制限・特徴HTML
+    // =========================================================================
+    const roleConstraintHtml = {
+      PL1: `
+        <div class="prepare-notice-box" style="background:rgba(56, 189, 248, 0.1); border-color:var(--accent); color:var(--text);">
+          <b>【あなたの制限・特徴（PL1）】</b><br>
+          ・あなたの画面には、他のプレイヤーが操作する要素を解くための<b style="color:var(--accent);">「解除番号」</b>が表示されます。この番号は<b style="color:var(--yellow);">1時間ごとに切り替わり</b>ます。<br>
+          ・チャットは<b style="color:var(--yellow);">「🔄 更新」ボタンを押すまで新しいメッセージが反映されません</b>。連絡が来ているはずなのに見えないときは、<b style="color:var(--accent);">こまめに「🔄 更新」を押して確認</b>してください。
+        </div>
+      `,
+      PL2: `
+        <div class="prepare-notice-box" style="background:rgba(234, 179, 8, 0.1); border-color:var(--yellow); color:var(--text);">
+          <b>【あなたの制限・特徴（PL2）】</b><br>
+          ・あなたの担当要素には<b style="color:var(--yellow);">画面ロック</b>がかかっており、<b style="color:var(--yellow);">正しい番号を入力しないと操作できません</b>。解除番号は<b style="color:var(--accent);">いずれかのPLの画面</b>に表示されています。<br>
+          ・画面の切り替え（作業画面・チャット画面）は<b style="color:var(--accent);">タブ</b>で行います。チャットでのやり取りを見落とさないよう、<b style="color:var(--yellow);">意識して切り替えてください</b>。<br>
+          ・チャットは<b style="color:var(--yellow);">「🔄 更新」ボタンを押すまで新しいメッセージが反映されません</b>。
+        </div>
+      `,
+      PL3: `
+        <div class="prepare-notice-box" style="background:rgba(192, 132, 252, 0.1); border-color:var(--purple); color:var(--text);">
+          <b>【あなたの制限・特徴（PL3）】</b><br>
+          ・あなたの画面では、担当するミッションの要素が<b style="color:var(--purple);">1つずつ順番に表示</b>されます（今見えている要素を完了すると次が出ます）。<br>
+          ・チャットの<b style="color:var(--yellow);">「🔄 更新」ボタンを押すと、一定時間（60秒間）は次の更新ができなくなります</b>。押すタイミングを<b style="color:var(--accent);">工夫しながら情報を集めて</b>ください。
+        </div>
+      `
+    };
+
+    // =========================================================================
     // ゲーム状態変数
     // =========================================================================
     let myRole = null;
@@ -760,6 +791,7 @@
     };
     let pl3ShuffledOrder = ["A", "B", "C"];
 
+    // わかりやすい日常語＋ダミー例示入りのマニュアル
     const integratedLineManuals = {
       "A": {
         lineName: "ミッションA：マークと色の変換ルール",
@@ -786,7 +818,7 @@
       "B": {
         lineName: "ミッションB：時計のタイミング合わせルール",
         tagClass: "pipe-B",
-        summary: "ミッションBは【①2桁の数字を見る】➜【②時計の秒・分を見てパスワードを出す】➜【③3桁のパスワードを打ち込む】の3段階です。",
+        summary: "ミッションBは【①2桁の数字を見る】➜【②時計の分を見てパスワードを出す】➜【③3桁のパスワードを打ち込む】の3段階です。",
         steps: [
           {
             tag: "モジュール B-1（数字を見る担当）",
@@ -944,6 +976,7 @@
         document.getElementById('hostFloatingConsole').style.display = 'block';
         document.getElementById('hostUrlBarArea').style.display = 'flex';
 
+        renderRoleConstraints();
         setView('view-game');
         initRoomAsHost(roomId);
       } else {
@@ -953,10 +986,18 @@
         document.getElementById('roleIndicator').textContent = myRole;
         document.getElementById('roleIndicator').style.color = "var(--accent)";
 
+        renderRoleConstraints();
         setView('view-game');
         initRoomAsPlayer(roomId, myRole);
       }
     });
+
+    function renderRoleConstraints() {
+      const container = document.getElementById('roleConstraintContainer');
+      if (!container) return;
+      const activeRole = getActiveViewRole();
+      container.innerHTML = roleConstraintHtml[activeRole] || "";
+    }
 
     function createNewRoom() {
       const newId = "room_" + Math.random().toString(36).substring(2, 10);
@@ -1093,6 +1134,7 @@
         if (prevPhase !== currentPhase) {
           applyLayoutByRole();
         }
+        renderRoleConstraints();
         renderManuals();
         renderOtpPanel();
         renderModules();
@@ -1219,7 +1261,7 @@
 
       if (currentPhase === 'PREPARE') {
         bannerTitle.textContent = "【準備フェイズ】";
-        bannerDesc.textContent = "目的と注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。";
+        bannerDesc.textContent = "目的・自分の制限・注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。";
         readyBtn.style.display = (myRole === 'HOST') ? "none" : "inline-block";
         chatIn.disabled = (myRole === 'HOST');
         chatIn.placeholder = "メッセージ (1~40字)";
@@ -1377,6 +1419,7 @@
         btn.classList.toggle('active', btn.id === `host-view-${role}`);
       });
       applyLayoutByRole();
+      renderRoleConstraints();
       renderManuals();
       renderModules();
 
@@ -1993,7 +2036,6 @@
       currentSessionData.clearStatus = (reason === "CLEAR") ? "SUCCESS" : "TIMEOUT_21";
       saveSessionToStorage();
 
-      // 終了画面移行時は未読メッセージもすべて表示済みにする
       masterMessages.forEach(m => displayedMessageIds.add(m.id));
       renderPostGameChatLog();
 
