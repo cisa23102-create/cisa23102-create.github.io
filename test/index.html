@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,222 +23,685 @@
       --purple: #c084fc;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 12px; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 12px;
+    }
 
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      background: var(--card-bg); padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px; gap: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-bg);
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      gap: 8px;
     }
-    .header-title { font-weight: bold; font-size: 1.1rem; color: var(--accent); }
-    .status-group { display: flex; align-items: center; gap: 12px; font-size: 0.88rem; flex-wrap: wrap; }
-    .timer-badge { background: #000; padding: 4px 10px; border-radius: 4px; font-family: monospace; border: 1px solid var(--border); color: var(--text); font-weight: bold; font-size: 0.95rem; }
-    .timer-min1 { color: var(--yellow); font-weight: bold; font-size: 1.1rem; text-decoration: underline; }
 
-    button, a.btn-link {
-      background: var(--border); color: var(--text); border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; transition: all 0.15s; text-decoration: none; display: inline-block;
+    .header-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--accent);
     }
-    button:hover:not(:disabled), a.btn-link:hover { filter: brightness(1.2); }
-    button.btn-primary, a.btn-primary { background: var(--accent); color: #000; }
-    button.btn-success, a.btn-success { background: var(--green); color: #000; }
-    button.btn-warning, a.btn-warning { background: var(--yellow); color: #000; }
-    button.btn-danger, a.btn-danger { background: var(--red); color: #fff; }
-    button:disabled { opacity: 0.35; cursor: not-allowed; filter: none !important; }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+    }
+
+    .timer-badge {
+      background: #000;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .timer-min1 {
+      color: var(--yellow);
+      font-weight: bold;
+      font-size: 1.1rem;
+      text-decoration: underline;
+    }
+
+    button,
+    a.btn-link {
+      background: var(--border);
+      color: var(--text);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: bold;
+      transition: all 0.15s;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    button:hover:not(:disabled),
+    a.btn-link:hover {
+      filter: brightness(1.2);
+    }
+
+    button.btn-primary,
+    a.btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    button.btn-success,
+    a.btn-success {
+      background: var(--green);
+      color: #000;
+    }
+
+    button.btn-warning,
+    a.btn-warning {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    button.btn-danger,
+    a.btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: none !important;
+    }
 
     .role-btn {
-      background: #090d16; color: var(--text-muted); border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; font-size: 0.8rem;
-    }
-    .role-btn.active {
-      background: var(--accent); color: #000; border-color: var(--accent); font-weight: bold;
+      background: #090d16;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.8rem;
     }
 
-    .view-container { display: none; width: 100%; max-width: 1300px; margin: 0 auto; }
-    .view-container.active { display: block; }
-    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .role-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: bold;
+    }
+
+    .view-container {
+      display: none;
+      width: 100%;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .view-container.active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
 
     .host-url-bar {
-      background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;
-      display: flex; flex-direction: column; gap: 10px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .url-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .url-label { width: 55px; font-weight: bold; font-size: 0.85rem; }
+
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .url-label {
+      width: 55px;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+
     .url-input-field {
-      flex: 1; min-width: 260px; background: #1e293b; border: 1px solid var(--border); color: var(--text);
-      padding: 6px 10px; border-radius: 4px; font-family: monospace; font-size: 0.8rem;
+      flex: 1;
+      min-width: 260px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.8rem;
     }
 
     .phase-banner {
-      background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent); border-radius: 6px;
-      padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
+
     .phase-banner.finished-banner {
-      background: rgba(34, 197, 94, 0.15); border-color: var(--green);
+      background: rgba(34, 197, 94, 0.15);
+      border-color: var(--green);
     }
 
     .finished-panel {
-      background: #090d16; border: 2px solid var(--green); border-radius: 8px; padding: 16px; margin-bottom: 12px;
-      display: none; flex-direction: column; gap: 14px;
+      background: #090d16;
+      border: 2px solid var(--green);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .result-stats-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
     }
-    @media (max-width: 750px) { .result-stats-grid { grid-template-columns: 1fr; } }
+
+    @media (max-width: 750px) {
+      .result-stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
 
     .stat-card {
-      background: #1e293b; border: 1px solid var(--border); border-radius: 6px; padding: 12px;
-      display: flex; flex-direction: column; gap: 4px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-    .stat-label { font-size: 0.8rem; color: var(--text-muted); font-weight: bold; }
-    .stat-value { font-size: 1.25rem; font-weight: bold; font-family: monospace; color: var(--accent); }
-    .stat-sub { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-top: 2px; }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: bold;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: bold;
+      font-family: monospace;
+      color: var(--accent);
+    }
+
+    .stat-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-top: 2px;
+    }
 
     .survey-cta-box {
-      background: rgba(56, 189, 248, 0.12); border: 1px solid var(--accent); border-radius: 8px; padding: 12px 14px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
 
     .pl2-bar-container {
-      display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;
-      background: #090d16; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); flex-wrap: wrap;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      background: #090d16;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
     }
-    .pl2-tab-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pl2-tab-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .tab-btn.active {
-      background: var(--accent); color: #000; font-weight: bold;
+      background: var(--accent);
+      color: #000;
+      font-weight: bold;
       box-shadow: 0 0 10px var(--accent-glow);
     }
 
-    .main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 14px; }
-    .single-view { display: block !important; }
-    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 14px;
+    }
+
+    .single-view {
+      display: block !important;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
 
     .chat-section {
-      background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px; align-self: start;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-self: start;
     }
-    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .refresh-btn {
-      background: var(--accent); color: #000; border: none; padding: 5px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; cursor: pointer;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
     }
+
     .unread-badge {
-      background: var(--red); color: #fff; font-size: 0.75rem; padding: 1px 6px; border-radius: 10px; display: none; font-weight: bold;
+      background: var(--red);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 1px 6px;
+      border-radius: 10px;
+      display: none;
+      font-weight: bold;
     }
+
     .rule-box {
-      background: rgba(56, 189, 248, 0.1); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.5;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      line-height: 1.5;
     }
-    
+
     .chat-log {
-      background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 10px;
-      display: flex; flex-direction: column; gap: 6px; overflow-y: auto; height: 420px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      height: 420px;
     }
 
     .chat-msg {
-      background: #1e293b; padding: 6px 10px; border-radius: 4px; font-size: 0.85rem;
-      border-left: 3px solid var(--accent); word-break: break-all;
+      background: #1e293b;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      border-left: 3px solid var(--accent);
+      word-break: break-all;
     }
-    .chat-msg.mine { border-left-color: var(--green); }
-    .chat-msg.system { border-left-color: var(--yellow); background: rgba(234, 179, 8, 0.15); font-weight: bold; }
 
-    .chat-input-area { display: flex; flex-direction: column; gap: 6px; }
-    .input-row { display: flex; gap: 6px; }
-    .chat-input {
-      flex: 1; background: #090d16; border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 4px; font-size: 0.9rem;
+    .chat-msg.mine {
+      border-left-color: var(--green);
     }
-    .chat-input:disabled { background: #1e293b; cursor: not-allowed; opacity: 0.6; }
-    .send-btn { background: var(--accent); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
-    .char-counter { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
+
+    .chat-msg.system {
+      border-left-color: var(--yellow);
+      background: rgba(234, 179, 8, 0.15);
+      font-weight: bold;
+    }
+
+    .chat-input-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .chat-input:disabled {
+      background: #1e293b;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .send-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .char-counter {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
 
     /* トップ画面（準備フェイズ）案内カード＆図解 */
     .prepare-guide-card {
-      background: #090d16; border: 2px solid var(--yellow); border-radius: 8px; padding: 18px;
+      background: #090d16;
+      border: 2px solid var(--yellow);
+      border-radius: 8px;
+      padding: 18px;
     }
+
     .prepare-guide-header {
-      font-weight: bold; font-size: 1.05rem; color: var(--yellow); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-weight: bold;
+      font-size: 1.05rem;
+      color: var(--yellow);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
+
     .prepare-guide-block {
-      background: #1e293b; border-radius: 6px; padding: 14px; font-size: 0.9rem; line-height: 1.75; color: var(--text);
-      display: flex; flex-direction: column; gap: 14px;
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 14px;
+      font-size: 0.9rem;
+      line-height: 1.75;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
+
     .diagram-box {
-      background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px;
-      display: flex; flex-direction: column; gap: 10px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
+
     .diagram-goal {
-      font-weight: bold; color: var(--accent); font-size: 0.9rem;
+      font-weight: bold;
+      color: var(--accent);
+      font-size: 0.9rem;
     }
+
     .diagram-row {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
     }
+
     .diagram-mission-label {
-      font-weight: bold; min-width: 90px;
+      font-weight: bold;
+      min-width: 90px;
     }
+
     .diagram-node {
-      background: #1e293b; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; font-size: 0.8rem;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
     }
+
     .diagram-arrow {
-      color: var(--text-muted); font-weight: bold;
+      color: var(--text-muted);
+      font-weight: bold;
     }
+
     .diagram-split-note {
-      border-top: 1px dashed var(--border); padding-top: 8px; font-size: 0.83rem; color: var(--text-muted); line-height: 1.6;
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.6;
     }
+
     .prepare-notice-box {
-      background: rgba(244, 63, 94, 0.12); border: 1px solid var(--red); border-radius: 6px; padding: 10px 12px; color: #fecdd3; font-size: 0.86rem; line-height: 1.65;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid var(--red);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #fecdd3;
+      font-size: 0.86rem;
+      line-height: 1.65;
     }
 
     /* 解除フェイズ中の「目的・進行・注意事項」確認バー＆カード */
     .defuse-info-bar {
-      background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
+
     .defuse-info-panel {
-      background: #090d16; border: 1px solid var(--accent); border-radius: 8px; padding: 14px;
-      display: none; flex-direction: column; gap: 10px; font-size: 0.86rem; line-height: 1.7;
+      background: #090d16;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.7;
     }
 
     /* マニュアル常時閲覧カード */
     .integrated-manual-card {
-      background: #090d16; border: 2px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;
-    }
-    .integrated-manual-header {
-      font-weight: bold; font-size: 1rem; color: var(--accent);
-      display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none;
-    }
-    .integrated-manual-body {
-      font-size: 0.88rem; line-height: 1.65; color: var(--text); background: #1e293b; padding: 14px; border-radius: 6px; margin-top: 10px;
-    }
-    .manual-step-item {
-      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--border);
-    }
-    .manual-step-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
-    .manual-step-tag {
-      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; margin-bottom: 4px;
+      background: #090d16;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
     }
 
-    .modules-section { display: flex; flex-direction: column; gap: 12px; }
+    .integrated-manual-header {
+      font-weight: bold;
+      font-size: 1rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .integrated-manual-body {
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--text);
+      background: #1e293b;
+      padding: 14px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+
+    .manual-step-item {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .manual-step-item:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .manual-step-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .modules-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
     .otp-display-panel {
-      background: #090d16; border: 1px solid var(--yellow); border-radius: 8px; padding: 12px 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      background: #090d16;
+      border: 1px solid var(--yellow);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .otp-panel-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: bold; color: var(--yellow); flex-wrap: wrap; gap: 6px; }
-    .otp-items-container { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-    .otp-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+
+    .otp-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--yellow);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .otp-items-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .otp-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
     .otp-badge {
-      background: #1e293b; color: var(--yellow); border: 1px dashed var(--yellow);
-      padding: 3px 10px; border-radius: 4px; font-family: monospace; font-size: 1.1rem; font-weight: bold; letter-spacing: 1px;
+      background: #1e293b;
+      color: var(--yellow);
+      border: 1px dashed var(--yellow);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: bold;
+      letter-spacing: 1px;
     }
-    .otp-timer-box { font-size: 0.8rem; color: var(--text-muted); font-family: monospace; background: #1e293b; padding: 2px 8px; border-radius: 4px; }
+
+    .otp-timer-box {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: monospace;
+      background: #1e293b;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
 
     .pl3-info-banner {
-      background: #090d16; border: 1px solid var(--purple); border-radius: 8px; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;
+      background: #090d16;
+      border: 1px solid var(--purple);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
     }
 
     .pipeline-card {
-      background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      position: relative;
       transition: all 0.25s ease;
     }
-    .pipeline-card.completed { border-color: var(--green); background: rgba(34, 197, 94, 0.05); }
+
+    .pipeline-card.completed {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.05);
+    }
 
     .active-focus-card {
       border-color: var(--yellow) !important;
@@ -245,77 +709,295 @@
     }
 
     .card-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
-    .pipe-tag { font-size: 0.8rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
-    .pipe-A { background: rgba(56, 189, 248, 0.2); color: var(--accent); border: 1px solid var(--accent); }
-    .pipe-B { background: rgba(234, 179, 8, 0.2); color: var(--yellow); border: 1px solid var(--yellow); }
-    .pipe-C { background: rgba(192, 132, 252, 0.2); color: var(--purple); border: 1px solid var(--purple); }
+
+    .pipe-tag {
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .pipe-A {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .pipe-B {
+      background: rgba(234, 179, 8, 0.2);
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+    }
+
+    .pipe-C {
+      background: rgba(192, 132, 252, 0.2);
+      color: var(--purple);
+      border: 1px solid var(--purple);
+    }
 
     .lock-box {
-      background: #090d16; border: 1px solid var(--yellow); border-radius: 6px; padding: 18px 14px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+      background: #090d16;
+      border: 1px solid var(--yellow);
+      border-radius: 6px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
     }
+
     .lock-box input {
-      background: #1e293b; border: 1px solid var(--border); color: var(--text);
-      font-size: 1.1rem; width: 110px; text-align: center; padding: 6px; border-radius: 4px; font-family: monospace;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.1rem;
+      width: 110px;
+      text-align: center;
+      padding: 6px;
+      border-radius: 4px;
+      font-family: monospace;
     }
-    .unlock-btn { background: var(--yellow); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 
-    .step1-box { display: flex; gap: 14px; align-items: center; }
+    .unlock-btn {
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .step1-box {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
     .hover-sensor {
-      min-width: 84px; height: 84px; padding: 0 8px; background: #090d16; border: 2px dashed var(--border); border-radius: 8px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none;
+      min-width: 84px;
+      height: 84px;
+      padding: 0 8px;
+      background: #090d16;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
     }
-    .hover-sensor:hover, .hover-sensor:active { border-color: var(--accent); background: var(--accent-glow); }
-    .sensor-secret { display: none; text-align: center; }
-    .hover-sensor:hover .sensor-secret, .hover-sensor:active .sensor-secret { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .hover-sensor:hover .sensor-placeholder, .hover-sensor:active .sensor-placeholder { display: none; }
-    .secret-color { font-size: 0.78rem; font-weight: bold; margin-top: 4px; }
-    .secret-num { font-size: 1.6rem; font-family: monospace; font-weight: bold; color: var(--yellow); }
 
-    .step2-box { background: #090d16; padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem; overflow-x: auto; }
-    .matrix-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; margin-top: 6px; }
-    .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 6px 4px; min-width: 60px; }
-    .matrix-table th { background: #1e293b; color: var(--text-muted); font-size: 0.75rem; }
-    .matrix-table .corner-header { background: #0b1329; color: var(--accent); font-weight: bold; }
-    .matrix-table .row-header { background: #1e293b; text-align: center; }
-    .cell-col { font-size: 0.72rem; font-weight: bold; display: block; margin-top: 2px; }
+    .hover-sensor:hover,
+    .hover-sensor:active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .sensor-secret {
+      display: none;
+      text-align: center;
+    }
+
+    .hover-sensor:hover .sensor-secret,
+    .hover-sensor:active .sensor-secret {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hover-sensor:hover .sensor-placeholder,
+    .hover-sensor:active .sensor-placeholder {
+      display: none;
+    }
+
+    .secret-color {
+      font-size: 0.78rem;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .secret-num {
+      font-size: 1.6rem;
+      font-family: monospace;
+      font-weight: bold;
+      color: var(--yellow);
+    }
+
+    .step2-box {
+      background: #090d16;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      overflow-x: auto;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border: 1px solid var(--border);
+      padding: 6px 4px;
+      min-width: 60px;
+    }
+
+    .matrix-table th {
+      background: #1e293b;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .matrix-table .corner-header {
+      background: #0b1329;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .matrix-table .row-header {
+      background: #1e293b;
+      text-align: center;
+    }
+
+    .cell-col {
+      font-size: 0.72rem;
+      font-weight: bold;
+      display: block;
+      margin-top: 2px;
+    }
 
     /* SVG記号アイコンのスタイル */
-    .sym-svg { display: inline-block; vertical-align: middle; }
+    .sym-svg {
+      display: inline-block;
+      vertical-align: middle;
+    }
 
     .converter-box {
-      display: flex; flex-direction: column; gap: 8px; background: #090d16; padding: 12px; border-radius: 6px; border: 1px solid var(--yellow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #090d16;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--yellow);
     }
-    .converter-input-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .converter-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
     .converter-input {
-      background: #1e293b; border: 1px solid var(--border); color: var(--text); padding: 6px 10px;
-      font-size: 1.1rem; font-family: monospace; border-radius: 4px; width: 120px; text-align: center;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 1.1rem;
+      font-family: monospace;
+      border-radius: 4px;
+      width: 120px;
+      text-align: center;
     }
-    .convert-btn { background: var(--yellow); color: #000; border: none; padding: 6px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+
+    .convert-btn {
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      padding: 6px 14px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
     .key-result-badge {
-      font-family: monospace; font-size: 1.2rem; font-weight: bold; color: var(--accent);
-      background: #1e293b; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--accent); display: inline-block;
+      font-family: monospace;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--accent);
+      background: #1e293b;
+      padding: 4px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--accent);
+      display: inline-block;
     }
 
     .b3-rule-banner {
-      background: rgba(234, 179, 8, 0.1); border: 1px solid var(--yellow); border-radius: 6px; padding: 8px 10px;
-      font-size: 0.85rem; line-height: 1.5; margin-bottom: 8px;
+      background: rgba(234, 179, 8, 0.1);
+      border: 1px solid var(--yellow);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      margin-bottom: 8px;
     }
-    .b3-rule-banner b { color: var(--yellow); }
 
-    .step3-box { display: flex; flex-direction: column; gap: 10px; }
-    .selection-group { display: flex; flex-direction: column; gap: 6px; }
-    .selection-label { font-size: 0.8rem; font-weight: bold; color: var(--text); }
-    .selector-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    
-    .sym-btn {
-      width: 56px; height: 56px; background: #090d16; border: 2px solid var(--border);
-      color: var(--text); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: all 0.15s ease; padding: 0;
+    .b3-rule-banner b {
+      color: var(--yellow);
     }
-    .sym-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+
+    .step3-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .selection-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .selection-label {
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sym-btn {
+      width: 56px;
+      height: 56px;
+      background: #090d16;
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+
+    .sym-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
     .sym-btn.selected {
       border-color: var(--green) !important;
       background: rgba(34, 197, 94, 0.25) !important;
@@ -324,10 +1006,21 @@
     }
 
     .color-btn {
-      padding: 8px 16px; font-size: 0.9rem; background: #090d16; border: 2px solid var(--border);
-      border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.15s ease;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      background: #090d16;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.15s ease;
     }
-    .color-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-2px); }
+
+    .color-btn:hover:not(:disabled) {
+      filter: brightness(1.2);
+      transform: translateY(-2px);
+    }
+
     .color-btn.selected {
       outline: 3px solid #fff !important;
       outline-offset: 2px;
@@ -336,37 +1029,120 @@
     }
 
     .selected-status-bar {
-      background: #090d16; border: 1px dashed var(--accent); border-radius: 6px; padding: 8px 12px;
-      font-size: 0.85rem; color: var(--accent); display: flex; align-items: center; gap: 14px;
+      background: #090d16;
+      border: 1px dashed var(--accent);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    .numpad-container { display: flex; flex-direction: column; gap: 6px; width: 180px; }
+    .numpad-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 180px;
+    }
+
     .numpad-display {
-      background: #090d16; border: 1px solid var(--border); color: var(--yellow); font-family: monospace;
-      font-size: 1.3rem; text-align: center; padding: 6px; border-radius: 4px; height: 38px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--yellow);
+      font-family: monospace;
+      font-size: 1.3rem;
+      text-align: center;
+      padding: 6px;
+      border-radius: 4px;
+      height: 38px;
     }
-    .numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
     .numpad-btn {
-      background: #1e293b; border: 1px solid var(--border); color: var(--text);
-      padding: 10px 0; font-size: 1.15rem; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 0;
+      font-size: 1.15rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: monospace;
+      font-weight: bold;
     }
-    .numpad-btn:hover:not(:disabled) { background: var(--border); }
+
+    .numpad-btn:hover:not(:disabled) {
+      background: var(--border);
+    }
 
     .seq-box {
-      display: flex; flex-direction: column; gap: 10px; background: #090d16; padding: 12px; border-radius: 6px; border: 1px solid var(--purple);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #090d16;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--purple);
     }
-    .seq-target-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
-    .seq-buttons-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+    .seq-target-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .seq-buttons-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
     .seq-btn {
-      width: 52px; height: 52px; font-size: 1.3rem; font-family: monospace; font-weight: bold;
-      background: #1e293b; border: 2px solid var(--purple); color: #fff; border-radius: 8px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      width: 52px;
+      height: 52px;
+      font-size: 1.3rem;
+      font-family: monospace;
+      font-weight: bold;
+      background: #1e293b;
+      border: 2px solid var(--purple);
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .seq-btn:hover:not(:disabled) { background: rgba(192, 132, 252, 0.25); border-color: var(--accent); }
-    .seq-btn.pressed { background: rgba(34, 197, 94, 0.15); border-color: var(--green); color: var(--green); opacity: 0.6; cursor: default; }
+
+    .seq-btn:hover:not(:disabled) {
+      background: rgba(192, 132, 252, 0.25);
+      border-color: var(--accent);
+    }
+
+    .seq-btn.pressed {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+      opacity: 0.6;
+      cursor: default;
+    }
 
     .exec-btn {
-      background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; align-self: flex-start;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      align-self: flex-start;
     }
 
     .host-view-mode #modulesContainer input,
@@ -379,24 +1155,42 @@
     }
 
     #hostFloatingConsole {
-      position: fixed; bottom: 12px; right: 12px; width: 460px; max-width: calc(100vw - 24px); z-index: 9999;
-      background: rgba(9, 13, 22, 0.94); border: 2px solid var(--accent); border-radius: 8px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none;
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      width: 460px;
+      max-width: calc(100vw - 24px);
+      z-index: 9999;
+      background: rgba(9, 13, 22, 0.94);
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
     }
+
     .console-header {
-      background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+      background: #1e293b;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
     }
   </style>
 </head>
+
 <body>
 
   <header>
     <div class="header-title" id="systemTitle">Task Puzzle</div>
     <div class="status-group">
-      <div>現在時刻: <span class="timer-badge"><span id="clockHour">--</span>:<span id="clockMin10">-</span><span id="clockMin1" class="timer-min1">-</span>:<span id="clockSec">--</span></span></div>
+      <div>現在時刻: <span class="timer-badge"><span id="clockHour">--</span>:<span id="clockMin10">-</span><span
+            id="clockMin1" class="timer-min1">-</span>:<span id="clockSec">--</span></span></div>
       <div>進捗: <span id="syncProgress" style="font-weight:bold; color:var(--accent);">0 / 3 完了</span></div>
       <div id="roleIndicator" style="font-weight:bold; color:var(--yellow);">接続中...</div>
-      <button id="btnEnableNotify" onclick="requestNotificationPermission()" style="font-size:0.75rem; padding:4px 8px; background:#1e293b; border:1px solid var(--border);">🔔 通知</button>
+      <button id="btnEnableNotify" onclick="requestNotificationPermission()"
+        style="font-size:0.75rem; padding:4px 8px; background:#1e293b; border:1px solid var(--border);">🔔 通知</button>
 
       <!-- 視点切替：ホスト時、またはゲーム終了後（他のPL画面を自由に閲覧可能）に表示 -->
       <div id="roleSwitcherBar" style="display:none; margin-left:6px; align-items:center; gap:6px;">
@@ -409,42 +1203,52 @@
   </header>
 
   <div id="view-game" class="view-container active" style="max-width:1100px;">
-    
+
     <div id="hostUrlBarArea" class="host-url-bar" style="display:none;">
-      <div style="font-weight:bold; font-size:0.9rem; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div
+        style="font-weight:bold; font-size:0.9rem; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <span>🔗 各PL専用URLの配布・コピー (ホストが画面を閉じてもPLは進行可能です):</span>
         <div style="display:flex; gap:6px;">
-          <button class="btn-warning" style="padding:2px 8px; font-size:0.75rem;" onclick="createNewRoom()">＋ 新規ルーム作成</button>
-          <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊 過去データ確認</button>
+          <button class="btn-warning" style="padding:2px 8px; font-size:0.75rem;" onclick="createNewRoom()">＋
+            新規ルーム作成</button>
+          <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊
+            過去データ確認</button>
         </div>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--accent);">PL1用:</span>
         <input type="text" id="url-PL1" class="url-input-field" readonly onclick="this.select()">
-        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL1')">コピー</button>
-        <span id="host-status-pl1" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
+        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;"
+          onclick="copyRoleUrl('PL1')">コピー</button>
+        <span id="host-status-pl1"
+          style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--yellow);">PL2用:</span>
         <input type="text" id="url-PL2" class="url-input-field" readonly onclick="this.select()">
-        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL2')">コピー</button>
-        <span id="host-status-pl2" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
+        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;"
+          onclick="copyRoleUrl('PL2')">コピー</button>
+        <span id="host-status-pl2"
+          style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--purple);">PL3用:</span>
         <input type="text" id="url-PL3" class="url-input-field" readonly onclick="this.select()">
-        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL3')">コピー</button>
-        <span id="host-status-pl3" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
+        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;"
+          onclick="copyRoleUrl('PL3')">コピー</button>
+        <span id="host-status-pl3"
+          style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
     </div>
 
     <div id="phaseBanner" class="phase-banner">
       <div>
         <span style="font-weight:bold;" id="phaseTitle">【準備フェイズ】</span>
-        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">目的・自分の制限・注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。</span>
+        <span id="phaseDesc"
+          style="font-size:0.85rem; margin-left:8px;">目的・自分の制限・注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
@@ -455,7 +1259,8 @@
 
     <!-- ゲーム終了時に表示される「クリア統計・事後アンケート案内」パネル -->
     <div id="finishedSurveyPanel" class="finished-panel">
-      <div style="font-weight:bold; font-size:1.05rem; color:var(--green);" id="finishedHeadline">🎉 全ミッション解除成功！お疲れ様でした</div>
+      <div style="font-weight:bold; font-size:1.05rem; color:var(--green);" id="finishedHeadline">🎉 全ミッション解除成功！お疲れ様でした
+      </div>
 
       <!-- リザルト統計：クリアタイム / 各PLメッセージ数 / 入力miss数 -->
       <div class="result-stats-grid">
@@ -474,6 +1279,13 @@
           <div class="stat-value" style="color:var(--red);" id="statMissTotal">0 回</div>
           <div class="stat-sub" id="statMissBreakdown">PL1: 0 / PL2: 0 / PL3: 0</div>
         </div>
+        <!-- 各ミッションのクリア時間表示 -->
+        <div class="stat-card">
+          <div class="stat-label">🏁 各ミッションのクリア時間（解除フェイズ開始からの経過）</div>
+          <div class="stat-sub" id="statMissionClearTimes" style="font-size:0.88rem; color:var(--text);">
+            ミッションA: 未完了 ／ ミッションB: 未完了 ／ ミッションC: 未完了
+          </div>
+        </div>
       </div>
 
       <div class="survey-cta-box">
@@ -483,7 +1295,8 @@
             上の「視点切替」から他のPLの画面やマニュアルも見られます。チャットで感想戦を行いつつ、事後アンケートにご回答ください。
           </div>
         </div>
-        <a href="https://forms.gle/wf6pQbb3BgT5LNsNA" target="_blank" rel="noopener noreferrer" class="btn-link btn-success" style="padding:10px 18px; font-size:0.9rem;">事後アンケートを開く ↗</a>
+        <a href="https://forms.gle/wf6pQbb3BgT5LNsNA" target="_blank" rel="noopener noreferrer"
+          class="btn-link btn-success" style="padding:10px 18px; font-size:0.9rem;">事後アンケートを開く ↗</a>
       </div>
     </div>
 
@@ -501,7 +1314,8 @@
       <div class="chat-section" id="chatSection">
         <div class="chat-header">
           <span style="font-weight:bold; font-size:0.9rem;" id="chatHeaderTitle">チャット</span>
-          <button class="refresh-btn" id="chatRefreshBtn" onclick="triggerChatRefresh()">🔄 更新 <span id="chatUnreadCount" class="unread-badge">0</span></button>
+          <button class="refresh-btn" id="chatRefreshBtn" onclick="triggerChatRefresh()">🔄 更新 <span
+              id="chatUnreadCount" class="unread-badge">0</span></button>
         </div>
         <div class="rule-box" id="chatRuleBox">
           ・1〜40文字まで送信できます<br>
@@ -511,7 +1325,8 @@
         <div class="chat-log" id="chatLog"></div>
         <div class="chat-input-area">
           <div class="input-row">
-            <input type="text" id="chatInput" class="chat-input" placeholder="メッセージ (1~40字)" maxlength="40" oninput="handleChatInput(this.value)">
+            <input type="text" id="chatInput" class="chat-input" placeholder="メッセージ (1~40字)" maxlength="40"
+              oninput="handleChatInput(this.value)">
             <button id="sendBtn" class="send-btn" disabled onclick="sendMessage()">送信</button>
           </div>
           <div class="char-counter"><span id="charCount">0</span>/<span id="charMaxLimit">40</span>文字</div>
@@ -568,7 +1383,8 @@
               <b style="color:var(--yellow);">【進行とマニュアルについて】</b><br>
               各プレイヤーで見ているモジュールや制限は違います。<br>
               モジュールや制限の解除方法は各マニュアルに表示されます。<br>
-              <span style="color:var(--text-muted); font-size:0.84rem;">※この段階ではマニュアルは表示されません。全員が「準備完了」を押すとマニュアルとモジュールが表示されます。</span>
+              <span
+                style="color:var(--text-muted); font-size:0.84rem;">※この段階ではマニュアルは表示されません。全員が「準備完了」を押すとマニュアルとモジュールが表示されます。</span>
             </div>
 
             <div class="prepare-notice-box">
@@ -617,8 +1433,10 @@
     </div>
   </div>
 
-  <div id="historyModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; padding:20px; overflow-y:auto;">
-    <div style="max-width:850px; margin:20px auto; background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:20px;">
+  <div id="historyModal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; padding:20px; overflow-y:auto;">
+    <div
+      style="max-width:850px; margin:20px auto; background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:20px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="color:var(--accent);">📊 実験・セッション履歴データ</h3>
         <div>
@@ -639,7 +1457,9 @@
       </div>
     </div>
     <div id="consoleBodyArea" style="padding:8px;">
-      <div id="hostLogBox" style="background:#000; border:1px solid var(--border); color:#22c55e; font-family:monospace; height:200px; padding:8px; overflow-y:auto; font-size:0.75rem; line-height:1.45;"></div>
+      <div id="hostLogBox"
+        style="background:#000; border:1px solid var(--border); color:#22c55e; font-family:monospace; height:200px; padding:8px; overflow-y:auto; font-size:0.75rem; line-height:1.45;">
+      </div>
     </div>
   </div>
 
@@ -747,6 +1567,7 @@
     let roomDefuseStartTime = null;
     let roomFinishedTime = null;
     let roomMissCounts = { PL1: 0, PL2: 0, PL3: 0 };
+    let missionClearTimes = { A: null, B: null, C: null };
 
     let pl3CooldownTimer = null;
     let pl3CooldownRemaining = 0;
@@ -762,6 +1583,7 @@
       clearStatus: "IN_PROGRESS",
       chatLog: [],
       errorLogs: [],
+      missionClearTimes: { A: null, B: null, C: null },
       assignedManuals: assignedManualByRole
     };
 
@@ -1110,7 +1932,10 @@
           aSolved: false,
           bSolved: false,
           cSolved: false,
-          cTarget: 1
+          cTarget: 1,
+          aClearedAt: null,
+          bClearedAt: null,
+          cClearedAt: null
         },
         lineCButtons: {
           PL1: allNums.slice(0, 4).sort((a,b) => a - b),
@@ -1163,6 +1988,14 @@
       });
     }
 
+    function recordMissionClearTime(lineKey) {
+      const nowMs = Date.now();
+      missionClearTimes[lineKey] = nowMs;
+      currentSessionData.missionClearTimes = { ...missionClearTimes };
+      saveSessionToStorage();
+      return nowMs;
+    }
+
     function subscribeToRoomRealtime() {
       roomRef.on('value', snap => {
         const data = snap.val();
@@ -1198,6 +2031,12 @@
           pipelineData.B.step3.solved = !!data.progress.bSolved;
           lineCSolved = !!data.progress.cSolved;
           currentTargetNumC = data.progress.cTarget || 1;
+          missionClearTimes = {
+            A: data.progress.aClearedAt || missionClearTimes.A || null,
+            B: data.progress.bClearedAt || missionClearTimes.B || null,
+            C: data.progress.cClearedAt || missionClearTimes.C || null
+          };
+          currentSessionData.missionClearTimes = { ...missionClearTimes };
         }
 
         if (data.presence && myRole === 'HOST') {
@@ -1320,19 +2159,31 @@
     function pushAuditLog(text, level = 'normal') {
       if (!roomRef) return;
       roomRef.child('auditLogs').push({
-        time: new Date().toLocaleTimeString(),
+        time: new Date().toLocaleTimeString('ja-JP'),
         text: text,
         level: level
       });
     }
 
     function recordInputMiss(detail) {
+      const now = new Date();
+      const nowMs = now.getTime();
+      const timeStr = now.toLocaleTimeString('ja-JP');
+
       if (myRole && ['PL1', 'PL2', 'PL3'].includes(myRole)) {
         roomMissCounts[myRole] = (roomMissCounts[myRole] || 0) + 1;
         if (roomRef) {
           roomRef.child(`missCounts/${myRole}`).transaction(cur => (cur || 0) + 1);
         }
       }
+      currentSessionData.errorLogs.push({
+        time: timeStr,
+        missedAt: now.toISOString(),
+        missedAtMs: nowMs,
+        role: myRole,
+        detail: detail
+      });
+      saveSessionToStorage();
       pushAuditLog(`【間違えた入力】[${myRole}] ${detail}`, 'error');
     }
 
@@ -1791,7 +2642,7 @@
             stepContent = `
               <div class="converter-box">
                 <div class="converter-input-row">
-                  <input type="text" id="b2Input" class="converter-input" placeholder="数字" maxlength="4" value="${b2InputVal}" oninput="handleB2Input(this.value)" ${isReadOnlyView ? 'disabled' : ''}>
+                  <input type="text" id="b2Input" class="converter-input" inputmode="numeric" placeholder="半角：00aa" maxlength="4" oninput="handleB2Input(this.value)" ${isReadOnlyView ? 'disabled' : ''}>
                   <button class="convert-btn" onclick="executeB2Convert()" ${isReadOnlyView ? 'disabled' : ''}>パスワードを出す</button>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
@@ -1852,16 +2703,12 @@
             }).join('');
 
             stepContent = `
-              <div class="converter-box">
-                <div class="converter-input-row">
-                  <input type="text" id="b2Input" class="converter-input" inputmode="numeric" placeholder="半角：00aa" maxlength="4" oninput="handleB2Input(this.value)" ${isReadOnlyView ? 'disabled' : ''}>
-                  <button class="convert-btn" onclick="executeB2Convert()" ${isReadOnlyView ? 'disabled' : ''}>パスワードを出す</button>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
-                  <span style="font-size:0.85rem; color:var(--text-muted);">出たパスワード:</span>
-                  <div class="key-result-badge" id="b2ResultBadge">${b2GeneratedKey || "---"}</div>
-                </div>
-                <div id="b2Msg" style="font-size:0.75rem;"></div>
+              <div class="step2-box">
+                <div style="font-weight:bold; font-size:0.8rem; color:var(--accent);">【対応表】</div>
+                <table class="matrix-table">
+                  <thead><tr><th class="corner-header">入力＼色</th>${tableHeaders}</tr></thead>
+                  <tbody>${tableRows}</tbody>
+                </table>
               </div>
             `;
           } else if (stepNum === 3) {
@@ -1904,6 +2751,13 @@
 
         card.innerHTML = `${headerHtml}${stepContent}`;
         container.appendChild(card);
+
+        if (line.type === "numeric_pass" && stepNum === 2) {
+          const b2El = document.getElementById('b2Input');
+          if (b2El && b2InputVal) {
+            b2El.value = b2InputVal;
+          }
+        }
       });
     }
 
@@ -1929,7 +2783,6 @@
       }
     }
 
-    // handleB2Input() は入力値を保持するだけにし、DOM再描画を呼ばない
     function handleB2Input(val) {
       b2InputVal = val;
       syncMyStateToHost({ b2Input: val });
@@ -1938,7 +2791,7 @@
     function executeB2Convert() {
       if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       const input = document.getElementById('b2Input');
-      b2InputVal = input ? input.value.trim() : "";
+      b2InputVal = input ? input.value.trim() : b2InputVal;
       const now = new Date();
       const min1 = parseInt(String(now.getMinutes()).slice(-1), 10);
       const res = pipelineData.B.step2.convert(b2InputVal, min1);
@@ -1947,19 +2800,27 @@
       const msg = document.getElementById('b2Msg');
       if (res.success) {
         b2GeneratedKey = res.key;
-        badge.textContent = res.key;
-        badge.style.color = "var(--green)";
-        badge.style.borderColor = "var(--green)";
-        msg.textContent = "パスワードが出力されました";
-        msg.style.color = "var(--green)";
+        if (badge) {
+          badge.textContent = res.key;
+          badge.style.color = "var(--green)";
+          badge.style.borderColor = "var(--green)";
+        }
+        if (msg) {
+          msg.textContent = "パスワードが出力されました";
+          msg.style.color = "var(--green)";
+        }
         syncMyStateToHost({ b2Key: res.key });
       } else {
         b2GeneratedKey = null;
-        badge.textContent = "ERROR";
-        badge.style.color = "var(--red)";
-        badge.style.borderColor = "var(--red)";
-        msg.textContent = "エラー";
-        msg.style.color = "var(--red)";
+        if (badge) {
+          badge.textContent = "ERROR";
+          badge.style.color = "var(--red)";
+          badge.style.borderColor = "var(--red)";
+        }
+        if (msg) {
+          msg.textContent = "エラー";
+          msg.style.color = "var(--red)";
+        }
         syncMyStateToHost({ b2Key: "ERROR" });
         recordInputMiss(`[B-2] パスワード出力エラー`);
       }
@@ -1992,7 +2853,8 @@
       if (cur.sym === line.step3.targetSym && cur.col === line.step3.targetCol) {
         line.step3.solved = true;
         resSpan.innerHTML = "<span style='color:var(--green);'>解除完了</span>";
-        roomRef.child('progress/aSolved').set(true);
+        const clearedAt = recordMissionClearTime('A');
+        roomRef.child('progress').update({ aSolved: true, aClearedAt: clearedAt });
         pushAuditLog(`【解除成功】[${myRole}] が [${line.name}] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
@@ -2037,7 +2899,8 @@
       if (numpadInputB === bTargetPasscode) {
         pipelineData[lineKey].step3.solved = true;
         resSpan.innerHTML = "<span style='color:var(--green);'>解除完了</span>";
-        roomRef.child('progress/bSolved').set(true);
+        const clearedAt = recordMissionClearTime('B');
+        roomRef.child('progress').update({ bSolved: true, bClearedAt: clearedAt });
         pushAuditLog(`【解除成功】[${myRole}] が [${line.name}] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
@@ -2055,7 +2918,8 @@
 
         if (nextTarget > 12) {
           lineCSolved = true;
-          roomRef.child('progress').update({ cTarget: nextTarget, cSolved: true });
+          const clearedAt = recordMissionClearTime('C');
+          roomRef.child('progress').update({ cTarget: nextTarget, cSolved: true, cClearedAt: clearedAt });
           pushAuditLog(`【解除成功】[${myRole}] が [ミッションC] の最終番号を押下し解除完了！`, 'info');
         } else {
           roomRef.child('progress/cTarget').set(nextTarget);
@@ -2200,7 +3064,7 @@
     }
 
     // =========================================================================
-    // 終了処理 & リザルト統計（クリアタイム・各PLメッセージ数・入力miss数）
+    // 終了処理 & リザルト統計（クリアタイム・各PLメッセージ数・入力miss数・各ミッションクリア時間）
     // =========================================================================
     function formatDurationJapanese(ms) {
       if (!ms || ms < 0) return "0分00秒";
@@ -2212,6 +3076,14 @@
         return `${hours}時間${String(mins).padStart(2, '0')}分${String(secs).padStart(2, '0')}秒`;
       }
       return `${mins}分${String(secs).padStart(2, '0')}秒`;
+    }
+
+    function formatMissionElapsed(clearedAtMs) {
+      if (!clearedAtMs) return "未完了";
+      const baseMs = roomDefuseStartTime || Date.parse(currentSessionData.startTime) || clearedAtMs;
+      const elapsed = formatDurationJapanese(Math.max(0, clearedAtMs - baseMs));
+      const clockStr = new Date(clearedAtMs).toLocaleTimeString('ja-JP');
+      return `${elapsed}（${clockStr}）`;
     }
 
     function updateResultStats(reason) {
@@ -2235,8 +3107,6 @@
         timeNote.textContent = "解除フェイズ開始から全ミッション完了までの時間";
       }
 
-      // 各PLごとのメッセージ数（ゲーム中の送信＋感想戦チャットを含むシステムメッセージ以外）
-      // ※ゲーム中のメッセージのみに限定したい場合は timestamp <= endMs でフィルタ可能
       const gameMsgs = masterMessages.filter(m => !m.isSystem && (!roomFinishedTime || !m.timestamp || m.timestamp <= roomFinishedTime + 1500));
       const c1 = gameMsgs.filter(m => m.sender === 'PL1').length;
       const c2 = gameMsgs.filter(m => m.sender === 'PL2').length;
@@ -2246,7 +3116,6 @@
       document.getElementById('statMsgTotal').textContent = `計 ${totalMsgs} 通`;
       document.getElementById('statMsgBreakdown').textContent = `PL1: ${c1}通 / PL2: ${c2}通 / PL3: ${c3}通`;
 
-      // 入力miss数
       const m1 = roomMissCounts.PL1 || 0;
       const m2 = roomMissCounts.PL2 || 0;
       const m3 = roomMissCounts.PL3 || 0;
@@ -2254,12 +3123,25 @@
 
       document.getElementById('statMissTotal').textContent = `${totalMiss} 回`;
       document.getElementById('statMissBreakdown').textContent = `PL1: ${m1}回 / PL2: ${m2}回 / PL3: ${m3}回`;
+
+      const missionEl = document.getElementById('statMissionClearTimes');
+      if (missionEl) {
+        const aStr = formatMissionElapsed(missionClearTimes.A);
+        const bStr = formatMissionElapsed(missionClearTimes.B);
+        const cStr = formatMissionElapsed(missionClearTimes.C);
+        missionEl.innerHTML = `
+          ミッションA: <b style="color:var(--accent);">${aStr}</b> ／
+          ミッションB: <b style="color:var(--yellow);">${bStr}</b> ／
+          ミッションC: <b style="color:var(--purple);">${cStr}</b>
+        `;
+      }
     }
 
     function endGame(reason) {
       currentPhase = 'FINISHED';
       currentSessionData.endTime = new Date().toISOString();
       currentSessionData.clearStatus = (reason === "CLEAR") ? "SUCCESS" : "TIMEOUT_21";
+      currentSessionData.missionClearTimes = { ...missionClearTimes };
       saveSessionToStorage();
 
       if (myRole !== 'HOST') {
@@ -2362,11 +3244,38 @@
         });
 
         const plMissCount = { PL1: 0, PL2: 0, PL3: 0 };
-        (s.errorLogs || []).forEach(err => {
+        const formattedErrors = (s.errorLogs || []).map(err => {
           if (err.role && plMissCount[err.role] !== undefined) {
             plMissCount[err.role]++;
           }
+          const missedDate = err.missedAtMs
+            ? new Date(err.missedAtMs)
+            : (err.missedAt ? new Date(err.missedAt) : null);
+
+          return {
+            missedAtJST: missedDate && !isNaN(missedDate)
+              ? missedDate.toLocaleTimeString('ja-JP')
+              : (err.time || ""),
+            missedAtISO: missedDate && !isNaN(missedDate)
+              ? missedDate.toISOString()
+              : (err.missedAt || null),
+            role: err.role || null,
+            detail: err.detail || ""
+          };
         });
+
+        const baseMs = roomDefuseStartTime || (s.startTime ? Date.parse(s.startTime) : null);
+        const rawClearTimes = s.missionClearTimes || missionClearTimes || {};
+        const missionClearSummary = ['A', 'B', 'C'].reduce((acc, key) => {
+          const tMs = rawClearTimes[key] || null;
+          acc[`mission${key}`] = {
+            cleared: !!tMs,
+            clearedAtISO: tMs ? new Date(tMs).toISOString() : null,
+            clearedAtJST: tMs ? new Date(tMs).toLocaleTimeString('ja-JP') : null,
+            elapsedFromStart: (tMs && baseMs) ? formatDurationJapanese(Math.max(0, tMs - baseMs)) : null
+          };
+          return acc;
+        }, {});
 
         return {
           playNumber: idx + 1,
@@ -2374,10 +3283,11 @@
           status: s.clearStatus,
           startedAt: s.startTime,
           endedAt: s.endTime || null,
+          missionClearTimes: missionClearSummary,
           summary: {
             totalMessages: (s.chatLog || []).filter(m => !m.isSystem).length,
             messagesByPlayer: plMsgCount,
-            totalMissCount: (s.errorLogs || []).length,
+            totalMissCount: formattedErrors.length,
             missByPlayer: plMissCount
           },
           chatLog: (s.chatLog || []).map(m => ({
@@ -2386,7 +3296,7 @@
             type: m.isSystem ? "SYSTEM" : "CHAT",
             text: m.text
           })),
-          errorLogs: s.errorLogs || []
+          errorLogs: formattedErrors
         };
       });
     }
@@ -2413,6 +3323,7 @@
           <div style="font-weight:bold; color:var(--accent); margin-bottom:4px;">第 ${s.playNumber} 回プレイ [${s.sessionId}]</div>
           <div>結果: <b style="color:${s.status === 'SUCCESS' ? 'var(--green)' : 'var(--yellow)'};">${s.status}</b></div>
           <div>開始: ${s.startedAt} ／ 終了: ${s.endedAt || '進行中'}</div>
+          <div>ミッションクリア: A=${s.missionClearTimes.missionA.elapsedFromStart || '未完了'} / B=${s.missionClearTimes.missionB.elapsedFromStart || '未完了'} / C=${s.missionClearTimes.missionC.elapsedFromStart || '未完了'}</div>
           <div>メッセージ: 計 ${s.summary.totalMessages} 通（PL1: ${s.summary.messagesByPlayer.PL1} / PL2: ${s.summary.messagesByPlayer.PL2} / PL3: ${s.summary.messagesByPlayer.PL3}）</div>
           <div>入力miss数: <b style="color:var(--red);">${s.summary.totalMissCount} 回</b></div>
         `;
@@ -2453,4 +3364,5 @@
     }
   </script>
 </body>
+
 </html>
