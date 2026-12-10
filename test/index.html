@@ -1213,6 +1213,8 @@
             新規ルーム作成</button>
           <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊
             過去データ確認</button>
+          <button class="btn-danger" style="padding:2px 8px; font-size:0.75rem;" onclick="deleteAllRoomsInDb()">🗑️
+            全ルーム削除</button>
         </div>
       </div>
 
@@ -1675,9 +1677,9 @@
     let pl2Unlocked = { "A-2": false, "B-3": false, "C-1": false };
 
     const roleAssignments = {
-      PL1: [ { line: 'A', step: 1 }, { line: 'B', step: 2 }, { line: 'C', step: 3 } ],
-      PL2: [ { line: 'A', step: 2 }, { line: 'B', step: 3 }, { line: 'C', step: 1 } ],
-      PL3: [ { line: 'A', step: 3 }, { line: 'B', step: 1 }, { line: 'C', step: 2 } ]
+      PL1: [{ line: 'A', step: 1 }, { line: 'B', step: 2 }, { line: 'C', step: 3 }],
+      PL2: [{ line: 'A', step: 2 }, { line: 'B', step: 3 }, { line: 'C', step: 1 }],
+      PL3: [{ line: 'A', step: 3 }, { line: 'B', step: 1 }, { line: 'C', step: 2 }]
     };
     let pl3ShuffledOrder = ["A", "B", "C"];
 
@@ -1772,7 +1774,7 @@
     }
 
     function computeHourlyPasscodes(roomKey, now) {
-      const hourStr = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}-${now.getHours()}`;
+      const hourStr = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${now.getHours()}`;
       const baseSeedStr = `${roomKey}_${hourStr}`;
 
       function hashCode(str) {
@@ -1795,7 +1797,7 @@
       const h = String(now.getHours()).padStart(2, '0');
       const m = String(now.getMinutes()).padStart(2, '0');
       const s = String(now.getSeconds()).padStart(2, '0');
-      
+
       const min10 = m.charAt(0);
       const min1 = m.charAt(1);
 
@@ -1849,7 +1851,7 @@
       if (myRole !== 'HOST') return;
       try {
         localStorage.removeItem('active_coop_room_id');
-      } catch (e) {}
+      } catch (e) { }
       window.location.href = `${window.location.origin}${window.location.pathname}`;
     }
 
@@ -1938,9 +1940,9 @@
           cClearedAt: null
         },
         lineCButtons: {
-          PL1: allNums.slice(0, 4).sort((a,b) => a - b),
-          PL2: allNums.slice(4, 8).sort((a,b) => a - b),
-          PL3: allNums.slice(8, 12).sort((a,b) => a - b)
+          PL1: allNums.slice(0, 4).sort((a, b) => a - b),
+          PL2: allNums.slice(4, 8).sort((a, b) => a - b),
+          PL3: allNums.slice(8, 12).sort((a, b) => a - b)
         },
         pl2Unlocked: { "A-2": false, "B-3": false, "C-1": false },
         endReason: null
@@ -2664,7 +2666,7 @@
                 <div class="numpad-container">
                   <div class="numpad-display" id="numpadDisplay">${curDisplay}</div>
                   <div class="numpad-grid">
-                    ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="numpad-btn" onclick="pressNumpad('${n}')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>${n}</button>`).join('')}
+                    ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="numpad-btn" onclick="pressNumpad('${n}')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>${n}</button>`).join('')}
                     <button type="button" class="numpad-btn" style="color:var(--red);" onclick="clearNumpad()" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>C</button>
                     <button type="button" class="numpad-btn" onclick="pressNumpad('0')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>0</button>
                     <button type="button" class="numpad-btn" style="color:var(--yellow);" onclick="backspaceNumpad()" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>⌫</button>
@@ -2932,9 +2934,9 @@
         currentTargetNumC = 1;
         const shuffled = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5);
         const newButtons = {
-          PL1: shuffled.slice(0, 4).sort((a,b) => a - b),
-          PL2: shuffled.slice(4, 8).sort((a,b) => a - b),
-          PL3: shuffled.slice(8, 12).sort((a,b) => a - b)
+          PL1: shuffled.slice(0, 4).sort((a, b) => a - b),
+          PL2: shuffled.slice(4, 8).sort((a, b) => a - b),
+          PL3: shuffled.slice(8, 12).sort((a, b) => a - b)
         };
         lineCButtonsByRole = newButtons;
         roomRef.update({
@@ -3230,7 +3232,7 @@
         if (idx >= 0) history[idx] = currentSessionData;
         else history.push(currentSessionData);
         localStorage.setItem('coop_game_history', JSON.stringify(history));
-      } catch(e) {}
+      } catch (e) { }
     }
 
     function buildFormattedHistoryPayload() {
@@ -3360,6 +3362,43 @@
       if (sender === myRole || currentPhase === 'FINISHED') return;
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification(`💬 [${sender}] からメッセージ`, { body: text });
+      }
+    }
+    async function deleteAllRoomsInDb() {
+      if (myRole !== 'HOST') return;
+
+      const firstConfirm = confirm(
+        "【警告】Firebase Realtime Database 内の全ルーム（rooms 以下）と、ブラウザに保存されているローカル履歴（coop_game_history）を完全に削除します。\n進行中のセッションや過去の記録も消えますが、よろしいですか？"
+      );
+      if (!firstConfirm) return;
+
+      const secondConfirm = confirm(
+        "本当に全ルームデータとローカル履歴の両方を削除しますか？この操作は元に戻せません。"
+      );
+      if (!secondConfirm) return;
+
+      try {
+        await db.ref("rooms").remove();
+
+        try {
+          localStorage.removeItem("active_coop_room_id");
+          localStorage.removeItem("coop_game_history");
+        } catch (e) { }
+
+        currentSessionData.chatLog = [];
+        currentSessionData.errorLogs = [];
+        currentSessionData.missionClearTimes = { A: null, B: null, C: null };
+
+        const historyList = document.getElementById("historyDataList");
+        if (historyList) {
+          historyList.innerHTML = "<div style='color:var(--text-muted);'>まだ保存されたプレイ履歴がありません。</div>";
+        }
+
+        hostLog("🗑️ Firebase の全ルーム（rooms）とローカル履歴（coop_game_history）を削除しました。", "warn");
+        alert("全ルームデータとローカル履歴を削除しました。");
+      } catch (err) {
+        hostLog(`❌ 全ルーム削除エラー: ${err.message}`, "error");
+        alert(`削除に失敗しました: ${err.message}`);
       }
     }
   </script>
