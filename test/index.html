@@ -2019,6 +2019,7 @@
           const initialState = generateInitialRoomState(rId);
           roomRef.set(initialState);
         }
+        const openedAt = Date.now();
         const presenceRef = roomRef.child(`presence/${role}`);
         presenceRef.set(true);
         presenceRef.onDisconnect().set(false);
