@@ -1169,6 +1169,12 @@
         if (!data) return;
 
         const prevPhase = currentPhase;
+        const prevASolved = pipelineData.A.step3.solved;
+        const prevBSolved = pipelineData.B.step3.solved;
+        const prevCSolved = lineCSolved;
+        const prevCTarget = currentTargetNumC;
+        const prevUnlockedStr = JSON.stringify(pl2Unlocked);
+
         currentPhase = data.phase || 'PREPARE';
         readyStatus = data.readyStatus || { PL1: false, PL2: false, PL3: false };
         if (data.assignedManuals) assignedManualByRole = data.assignedManuals;
@@ -1223,11 +1229,19 @@
         applyPhaseUI();
         if (prevPhase !== currentPhase) {
           applyLayoutByRole();
+          renderRoleConstraints();
+          renderManuals();
+          renderOtpPanel();
+          renderModules();
+        } else if (
+          prevASolved !== pipelineData.A.step3.solved ||
+          prevBSolved !== pipelineData.B.step3.solved ||
+          prevCSolved !== lineCSolved ||
+          prevCTarget !== currentTargetNumC ||
+          prevUnlockedStr !== JSON.stringify(pl2Unlocked)
+        ) {
+          renderModules();
         }
-        renderRoleConstraints();
-        renderManuals();
-        renderOtpPanel();
-        renderModules();
         updateProgress();
 
         if (pipelineData.A.step3.solved && pipelineData.B.step3.solved && lineCSolved && currentPhase !== 'FINISHED') {
@@ -1262,6 +1276,7 @@
         };
         masterMessages.push(msgObj);
         currentSessionData.chatLog.push(msgObj);
+        saveSessionToStorage();
 
         if (myRole === 'HOST') {
           hostLog(`【チャット】[${msgObj.sender}] "${msgObj.text}"`, 'chat');
@@ -1296,6 +1311,7 @@
           hostLog(log.text, log.level || 'normal');
           if (log.level === 'error') {
             currentSessionData.errorLogs.push({ time: log.time, detail: log.text });
+            saveSessionToStorage();
           }
         });
       }
@@ -1584,7 +1600,7 @@
     function applyPlStateToHostScreen(role, state) {
       if (!state) return;
       const chatInput = document.getElementById('chatInput');
-      if (chatInput && document.activeElement !== chatInput) {
+      if (chatInput && document.activeElement !== chatInput && chatInput.value !== (state.chatInput || "")) {
         chatInput.value = state.chatInput || "";
         document.getElementById('charCount').textContent = (state.chatInput || "").length;
       }
@@ -1600,11 +1616,12 @@
       }
       if (role === 'PL1') {
         const b2In = document.getElementById('b2Input');
-        if (b2In) b2In.value = state.b2Input || "";
+        if (b2In && document.activeElement !== b2In && b2In.value !== (state.b2Input || "")) {
+          b2In.value = state.b2Input || "";
+        }
         const b2Badge = document.getElementById('b2ResultBadge');
         if (b2Badge) b2Badge.textContent = state.b2Key || "---";
       }
-      renderModules();
     }
 
     // =========================================================================
@@ -1727,7 +1744,7 @@
               <div style="font-size:0.95rem; font-weight:bold; color:var(--yellow);">🔒 ロックされています</div>
               <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">解除用の番号を入力してください。</div>
               <div style="display:flex; gap:6px;">
-                <input type="text" class="unlock-pass-field" maxlength="3" placeholder="番号(3桁)">
+                <input type="text" class="unlock-pass-field" inputmode="numeric" maxlength="3" placeholder="半角：00aa">
                 <button class="unlock-btn" onclick="tryUnlock(this, '${moduleId}')">解除</button>
               </div>
               <div class="unlock-err-msg" style="font-size:0.75rem; color:var(--red);"></div>
@@ -1835,12 +1852,16 @@
             }).join('');
 
             stepContent = `
-              <div class="step2-box">
-                <div style="font-weight:bold; font-size:0.8rem; color:var(--accent);">【対応表】</div>
-                <table class="matrix-table">
-                  <thead><tr><th class="corner-header">入力＼色</th>${tableHeaders}</tr></thead>
-                  <tbody>${tableRows}</tbody>
-                </table>
+              <div class="converter-box">
+                <div class="converter-input-row">
+                  <input type="text" id="b2Input" class="converter-input" inputmode="numeric" placeholder="半角：00aa" maxlength="4" oninput="handleB2Input(this.value)" ${isReadOnlyView ? 'disabled' : ''}>
+                  <button class="convert-btn" onclick="executeB2Convert()" ${isReadOnlyView ? 'disabled' : ''}>パスワードを出す</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
+                  <span style="font-size:0.85rem; color:var(--text-muted);">出たパスワード:</span>
+                  <div class="key-result-badge" id="b2ResultBadge">${b2GeneratedKey || "---"}</div>
+                </div>
+                <div id="b2Msg" style="font-size:0.75rem;"></div>
               </div>
             `;
           } else if (stepNum === 3) {
@@ -1908,6 +1929,7 @@
       }
     }
 
+    // handleB2Input() は入力値を保持するだけにし、DOM再描画を呼ばない
     function handleB2Input(val) {
       b2InputVal = val;
       syncMyStateToHost({ b2Input: val });
@@ -2329,29 +2351,70 @@
       } catch(e) {}
     }
 
+    function buildFormattedHistoryPayload() {
+      const history = JSON.parse(localStorage.getItem('coop_game_history') || "[]");
+      return history.map((s, idx) => {
+        const plMsgCount = { PL1: 0, PL2: 0, PL3: 0 };
+        (s.chatLog || []).forEach(m => {
+          if (!m.isSystem && plMsgCount[m.sender] !== undefined) {
+            plMsgCount[m.sender]++;
+          }
+        });
+
+        const plMissCount = { PL1: 0, PL2: 0, PL3: 0 };
+        (s.errorLogs || []).forEach(err => {
+          if (err.role && plMissCount[err.role] !== undefined) {
+            plMissCount[err.role]++;
+          }
+        });
+
+        return {
+          playNumber: idx + 1,
+          sessionId: s.sessionId,
+          status: s.clearStatus,
+          startedAt: s.startTime,
+          endedAt: s.endTime || null,
+          summary: {
+            totalMessages: (s.chatLog || []).filter(m => !m.isSystem).length,
+            messagesByPlayer: plMsgCount,
+            totalMissCount: (s.errorLogs || []).length,
+            missByPlayer: plMissCount
+          },
+          chatLog: (s.chatLog || []).map(m => ({
+            time: m.timestamp ? new Date(m.timestamp).toLocaleTimeString('ja-JP') : "",
+            sender: m.sender,
+            type: m.isSystem ? "SYSTEM" : "CHAT",
+            text: m.text
+          })),
+          errorLogs: s.errorLogs || []
+        };
+      });
+    }
+
     function openDataHistoryModal() {
       const modal = document.getElementById('historyModal');
       const list = document.getElementById('historyDataList');
       modal.style.display = "block";
       list.innerHTML = "";
 
-      const history = JSON.parse(localStorage.getItem('coop_game_history') || "[]");
-      if (history.length === 0) {
+      const formatted = buildFormattedHistoryPayload();
+      if (formatted.length === 0) {
         list.innerHTML = "<div style='color:var(--text-muted);'>まだ保存されたプレイ履歴がありません。</div>";
         return;
       }
 
-      history.slice().reverse().forEach((s, idx) => {
+      formatted.slice().reverse().forEach(s => {
         const item = document.createElement('div');
         item.style.background = "#090d16";
         item.style.border = "1px solid var(--border)";
         item.style.borderRadius = "6px";
-        item.style.padding = "10px";
+        item.style.padding = "12px";
         item.innerHTML = `
-          <div style="font-weight:bold; color:var(--accent);">第 ${history.length - idx} 回プレイ [${s.sessionId}]</div>
-          <div>結果: <b style="color:${s.clearStatus === 'SUCCESS' ? 'var(--green)' : 'var(--yellow)'};">${s.clearStatus}</b></div>
-          <div>開始: ${s.startTime} / 終了: ${s.endTime || '進行中'}</div>
-          <div>チャット件数: ${s.chatLog.length} 件 / エラー件数: ${s.errorLogs.length} 件</div>
+          <div style="font-weight:bold; color:var(--accent); margin-bottom:4px;">第 ${s.playNumber} 回プレイ [${s.sessionId}]</div>
+          <div>結果: <b style="color:${s.status === 'SUCCESS' ? 'var(--green)' : 'var(--yellow)'};">${s.status}</b></div>
+          <div>開始: ${s.startedAt} ／ 終了: ${s.endedAt || '進行中'}</div>
+          <div>メッセージ: 計 ${s.summary.totalMessages} 通（PL1: ${s.summary.messagesByPlayer.PL1} / PL2: ${s.summary.messagesByPlayer.PL2} / PL3: ${s.summary.messagesByPlayer.PL3}）</div>
+          <div>入力miss数: <b style="color:var(--red);">${s.summary.totalMissCount} 回</b></div>
         `;
         list.appendChild(item);
       });
@@ -2362,13 +2425,15 @@
     }
 
     function exportHistoryJson() {
-      const historyStr = localStorage.getItem('coop_game_history') || "[]";
-      const blob = new Blob([historyStr], { type: "application/json" });
+      const formattedData = buildFormattedHistoryPayload();
+      const prettyJson = JSON.stringify(formattedData, null, 2);
+      const blob = new Blob([prettyJson], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `coop_game_history_${Date.now()}.json`;
+      a.download = `task_puzzle_log_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
       a.click();
+      URL.revokeObjectURL(url);
     }
 
     function requestNotificationPermission() {
