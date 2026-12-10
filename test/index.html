@@ -1892,6 +1892,333 @@
         initRoomAsPlayer(roomId, myRole);
       }
     });
+    function createNewRoom() {
+      const newId = "room_" + Math.random().toString(36).substring(2, 10);
+      localStorage.setItem('active_coop_room_id', newId);
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', newId);
+      window.location.href = url.toString();
+    }
+
+    function generateInitialRoomState(rId) {
+      const lineOrderShuffled = ['A', 'B', 'C'].sort(() => Math.random() - 0.5);
+      const allNums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5);
+      const pl3Order = ['A', 'B', 'C'].sort(() => Math.random() - 0.5);
+
+      return {
+        roomId: rId,
+        createdAt: new Date().toISOString(),
+        defuseStartTime: null,
+        finishedTime: null,
+        phase: 'PREPARE',
+        readyStatus: { PL1: false, PL2: false, PL3: false },
+        missCounts: { PL1: 0, PL2: 0, PL3: 0 },
+        assignedManuals: {
+          PL1: lineOrderShuffled[0],
+          PL2: lineOrderShuffled[1],
+          PL3: lineOrderShuffled[2]
+        },
+        pl3Order: pl3Order,
+        bTargetPasscode: Math.floor(100 + Math.random() * 900).toString(),
+        bParityTarget: (Math.random() < 0.5) ? "even" : "odd",
+        progress: {
+          aSolved: false,
+          bSolved: false,
+          cSolved: false,
+          cTarget: 1,
+          aClearedAt: null,
+          bClearedAt: null,
+          cClearedAt: null
+        },
+        lineCButtons: {
+          PL1: allNums.slice(0, 4).sort((a, b) => a - b),
+          PL2: allNums.slice(4, 8).sort((a, b) => a - b),
+          PL3: allNums.slice(8, 12).sort((a, b) => a - b)
+        },
+        pl2Unlocked: { "A-2": false, "B-3": false, "C-1": false },
+        endReason: null
+      };
+    }
+
+    function initRoomAsHost(rId) {
+      roomRef = db.ref(`rooms/${rId}`);
+      currentSessionData.sessionId = rId;
+
+      const baseUrl = `${window.location.origin}${window.location.pathname}?room=${rId}`;
+      ['PL1', 'PL2', 'PL3'].forEach(r => {
+        const fullUrl = `${baseUrl}&role=${r}`;
+        generatedUrls[r] = fullUrl;
+        const input = document.getElementById(`url-${r}`);
+        if (input) input.value = fullUrl;
+      });
+
+      roomRef.once('value', snap => {
+        if (!snap.exists()) {
+          const initialState = generateInitialRoomState(rId);
+          roomRef.set(initialState);
+          hostLog(`新規ルーム [${rId}] をFirebaseに作成しました。ホスト不在でもPL進行可能です。`, 'info');
+        } else {
+          hostLog(`既存ルーム [${rId}] の状態をFirebaseから復元しました。`, 'info');
+        }
+        subscribeToRoomRealtime();
+      });
+    }
+
+    function initRoomAsPlayer(rId, role) {
+      roomRef = db.ref(`rooms/${rId}`);
+      currentSessionData.sessionId = rId;
+
+      roomRef.once('value', snap => {
+        if (!snap.exists()) {
+          const initialState = generateInitialRoomState(rId);
+          roomRef.set(initialState);
+        }
+        const presenceRef = roomRef.child(`presence/${role}`);
+        presenceRef.set(true);
+        presenceRef.onDisconnect().set(false);
+
+        subscribeToRoomRealtime();
+      });
+    }
+
+    function recordMissionClearTime(lineKey) {
+      const nowMs = Date.now();
+      missionClearTimes[lineKey] = nowMs;
+      currentSessionData.missionClearTimes = { ...missionClearTimes };
+      saveSessionToStorage();
+      return nowMs;
+    }
+
+    function subscribeToRoomRealtime() {
+      roomRef.on('value', snap => {
+        const data = snap.val();
+        if (!data) return;
+
+        const prevPhase = currentPhase;
+        const prevASolved = pipelineData.A.step3.solved;
+        const prevBSolved = pipelineData.B.step3.solved;
+        const prevCSolved = lineCSolved;
+        const prevCTarget = currentTargetNumC;
+        const prevUnlockedStr = JSON.stringify(pl2Unlocked);
+
+        currentPhase = data.phase || 'PREPARE';
+        readyStatus = data.readyStatus || { PL1: false, PL2: false, PL3: false };
+        if (data.assignedManuals) assignedManualByRole = data.assignedManuals;
+        if (data.pl3Order) pl3ShuffledOrder = data.pl3Order;
+        if (data.bTargetPasscode) bTargetPasscode = data.bTargetPasscode;
+        if (data.bParityTarget) bParityTarget = data.bParityTarget;
+        if (data.lineCButtons) lineCButtonsByRole = data.lineCButtons;
+        if (data.pl2Unlocked) pl2Unlocked = data.pl2Unlocked;
+        if (data.defuseStartTime) roomDefuseStartTime = data.defuseStartTime;
+        if (data.finishedTime) roomFinishedTime = data.finishedTime;
+        if (data.missCounts) {
+          roomMissCounts = {
+            PL1: data.missCounts.PL1 || 0,
+            PL2: data.missCounts.PL2 || 0,
+            PL3: data.missCounts.PL3 || 0
+          };
+        }
+
+        if (data.progress) {
+          pipelineData.A.step3.solved = !!data.progress.aSolved;
+          pipelineData.B.step3.solved = !!data.progress.bSolved;
+          lineCSolved = !!data.progress.cSolved;
+          currentTargetNumC = data.progress.cTarget || 1;
+          missionClearTimes = {
+            A: data.progress.aClearedAt || missionClearTimes.A || null,
+            B: data.progress.bClearedAt || missionClearTimes.B || null,
+            C: data.progress.cClearedAt || missionClearTimes.C || null
+          };
+          currentSessionData.missionClearTimes = { ...missionClearTimes };
+        }
+
+        if (data.presence && myRole === 'HOST') {
+          ['PL1', 'PL2', 'PL3'].forEach(r => {
+            const st = document.getElementById(`host-status-${r.toLowerCase()}`);
+            if (st) {
+              const online = !!data.presence[r];
+              st.textContent = online ? "オンライン" : "オフライン";
+              st.style.color = online ? "var(--green)" : "var(--text-muted)";
+            }
+          });
+        }
+
+        if (data.clientStates && myRole === 'HOST') {
+          plClientStates = data.clientStates;
+          if (plClientStates[viewingRole]) {
+            applyPlStateToHostScreen(viewingRole, plClientStates[viewingRole]);
+          }
+        }
+
+        if (myRole !== 'HOST' && readyStatus[myRole]) {
+          const btn = document.getElementById('btnReadyComplete');
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "準備完了済 (他PL待機中...)";
+          }
+        }
+
+        applyPhaseUI();
+        if (prevPhase !== currentPhase) {
+          applyLayoutByRole();
+          renderRoleConstraints();
+          renderManuals();
+          renderOtpPanel();
+          renderModules();
+        } else if (
+          prevASolved !== pipelineData.A.step3.solved ||
+          prevBSolved !== pipelineData.B.step3.solved ||
+          prevCSolved !== lineCSolved ||
+          prevCTarget !== currentTargetNumC ||
+          prevUnlockedStr !== JSON.stringify(pl2Unlocked)
+        ) {
+          renderModules();
+        }
+        updateProgress();
+
+        if (pipelineData.A.step3.solved && pipelineData.B.step3.solved && lineCSolved && currentPhase !== 'FINISHED') {
+          roomRef.update({
+            phase: 'FINISHED',
+            endReason: 'CLEAR',
+            finishedTime: Date.now()
+          });
+        }
+        if (data.phase === 'FINISHED') {
+          if (prevPhase !== 'FINISHED') {
+            endGame(data.endReason || "CLEAR");
+          } else {
+            updateResultStats(data.endReason || "CLEAR");
+          }
+        }
+      });
+
+      roomRef.child('messages').on('child_added', snap => {
+        const msgId = snap.key;
+        const msg = snap.val();
+        if (!msg) return;
+
+        if (masterMessages.some(m => m.id === msgId)) return;
+
+        const msgObj = {
+          id: msgId,
+          sender: msg.sender,
+          text: msg.text,
+          isSystem: !!msg.isSystem,
+          timestamp: msg.timestamp || 0
+        };
+        masterMessages.push(msgObj);
+        currentSessionData.chatLog.push(msgObj);
+        saveSessionToStorage();
+
+        if (myRole === 'HOST') {
+          hostLog(`【チャット】[${msgObj.sender}] "${msgObj.text}"`, 'chat');
+        }
+
+        if (currentPhase === 'FINISHED') {
+          updateResultStats();
+        }
+
+        if (currentPhase === 'FINISHED' || myRole === 'HOST' || msgObj.sender === myRole || !initialChatLoaded) {
+          displayedMessageIds.add(msgId);
+          renderChatLog();
+        } else {
+          updateUnreadBadges();
+          sendBrowserNotification(msgObj.sender, msgObj.text);
+        }
+      });
+
+      roomRef.child('messages').once('value', () => {
+        initialChatLoaded = true;
+        masterMessages.forEach(m => displayedMessageIds.add(m.id));
+        renderChatLog();
+        if (currentPhase === 'FINISHED') {
+          updateResultStats();
+        }
+      });
+
+      if (myRole === 'HOST') {
+        roomRef.child('auditLogs').on('child_added', snap => {
+          const log = snap.val();
+          if (!log) return;
+          hostLog(log.text, log.level || 'normal');
+          if (log.level === 'error') {
+            currentSessionData.errorLogs.push({ time: log.time, detail: log.text });
+            saveSessionToStorage();
+          }
+        });
+      }
+    }
+
+    function pushAuditLog(text, level = 'normal') {
+      if (!roomRef) return;
+      roomRef.child('auditLogs').push({
+        time: new Date().toLocaleTimeString('ja-JP'),
+        text: text,
+        level: level
+      });
+    }
+
+    function recordInputMiss(detail) {
+      const now = new Date();
+      const nowMs = now.getTime();
+      const timeStr = now.toLocaleTimeString('ja-JP');
+
+      if (myRole && ['PL1', 'PL2', 'PL3'].includes(myRole)) {
+        roomMissCounts[myRole] = (roomMissCounts[myRole] || 0) + 1;
+        if (roomRef) {
+          roomRef.child(`missCounts/${myRole}`).transaction(cur => (cur || 0) + 1);
+        }
+      }
+      currentSessionData.errorLogs.push({
+        time: timeStr,
+        missedAt: now.toISOString(),
+        missedAtMs: nowMs,
+        role: myRole,
+        detail: detail
+      });
+      saveSessionToStorage();
+      pushAuditLog(`【間違えた入力】[${myRole}] ${detail}`, 'error');
+    }
+
+    // =========================================================================
+    // 準備完了 & フェイズ移行
+    // =========================================================================
+    function clientSubmitReady() {
+      if (myRole === 'HOST') return;
+      const btn = document.getElementById('btnReadyComplete');
+      btn.disabled = true;
+      btn.textContent = "準備完了済 (他PL待機中...)";
+
+      roomRef.child('messages').push({
+        sender: "SYSTEM",
+        text: `📢 ${myRole} が準備完了しました。`,
+        isSystem: true,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+      pushAuditLog(`【準備完了】${myRole} が準備完了ボタンを押下`, 'info');
+
+      roomRef.transaction(roomData => {
+        if (!roomData) return roomData;
+        if (!roomData.readyStatus) roomData.readyStatus = { PL1: false, PL2: false, PL3: false };
+        roomData.readyStatus[myRole] = true;
+
+        if (roomData.readyStatus.PL1 && roomData.readyStatus.PL2 && roomData.readyStatus.PL3 && roomData.phase === 'PREPARE') {
+          roomData.phase = 'DEFUSE';
+          roomData.defuseStartTime = Date.now();
+        }
+        return roomData;
+      }, (error, committed, snapshot) => {
+        if (committed && snapshot && snapshot.val().phase === 'DEFUSE') {
+          roomRef.child('messages').push({
+            sender: "SYSTEM",
+            text: "🚀 全員が準備完了しました。解除フェイズを開始します！マニュアルを確認してミッションを進めてください。",
+            isSystem: true,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+          });
+          pushAuditLog("🚀 全員準備完了！【解除フェイズ】が開始されました。", 'info');
+        }
+      });
+    }
 
     function renderRoleConstraints() {
       const container = document.getElementById('defuseInfoRoleConstraint');
