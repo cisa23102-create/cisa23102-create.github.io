@@ -2281,33 +2281,35 @@
     // =========================================================================
     // 準備完了 & フェイズ移行
     // =========================================================================
-    function clientSubmitReady() {
-      if (myRole === 'HOST') return;
+    async function clientSubmitReady() {
+      if (myRole === 'HOST' || !roomRef) return;
       const btn = document.getElementById('btnReadyComplete');
-      btn.disabled = true;
-      btn.textContent = "準備完了済 (他PL待機中...)";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "準備完了済 (他PL待機中...)";
+      }
 
-      roomRef.child('messages').push({
-        sender: "SYSTEM",
-        text: `📢 ${myRole} が準備完了しました。`,
-        isSystem: true,
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-      });
-      pushAuditLog(`【準備完了】${myRole} が準備完了ボタンを押下`, 'info');
+      try {
+        await roomRef.child(`readyStatus/${myRole}`).set(true);
 
-      roomRef.transaction(roomData => {
-        if (!roomData) return roomData;
-        if (!roomData.readyStatus) roomData.readyStatus = { PL1: false, PL2: false, PL3: false };
-        roomData.readyStatus[myRole] = true;
+        await roomRef.child('messages').push({
+          sender: "SYSTEM",
+          text: `📢 ${myRole} が準備完了しました。`,
+          isSystem: true,
+          timestamp: firebase.database.ServerValue.TIMESTAMP
+        });
+        pushAuditLog(`【準備完了】${myRole} が準備完了ボタンを押下`, 'info');
 
-        if (roomData.readyStatus.PL1 && roomData.readyStatus.PL2 && roomData.readyStatus.PL3 && roomData.phase === 'PREPARE') {
-          roomData.phase = 'DEFUSE';
-          roomData.defuseStartTime = Date.now();
-        }
-        return roomData;
-      }, (error, committed, snapshot) => {
-        if (committed && snapshot && snapshot.val().phase === 'DEFUSE') {
-          roomRef.child('messages').push({
+        const snap = await roomRef.once('value');
+        const roomData = snap.val() || {};
+        const status = roomData.readyStatus || {};
+
+        if (status.PL1 && status.PL2 && status.PL3 && roomData.phase === 'PREPARE') {
+          await roomRef.update({
+            phase: 'DEFUSE',
+            defuseStartTime: roomData.defuseStartTime || Date.now()
+          });
+          await roomRef.child('messages').push({
             sender: "SYSTEM",
             text: "🚀 全員が準備完了しました。解除フェイズを開始します！マニュアルを確認してミッションを進めてください。",
             isSystem: true,
@@ -2315,7 +2317,13 @@
           });
           pushAuditLog("🚀 全員準備完了！【解除フェイズ】が開始されました。", 'info');
         }
-      });
+      } catch (err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "準備完了";
+        }
+        alert(`準備完了の送信に失敗しました: ${err.message}`);
+      }
     }
 
     function renderRoleConstraints() {
