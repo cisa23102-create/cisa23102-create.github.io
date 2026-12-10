@@ -40,8 +40,8 @@
     button:hover:not(:disabled), a.btn-link:hover { filter: brightness(1.2); }
     button.btn-primary, a.btn-primary { background: var(--accent); color: #000; }
     button.btn-success, a.btn-success { background: var(--green); color: #000; }
-    button.btn-warning { background: var(--yellow); color: #000; }
-    button.btn-danger { background: var(--red); color: #fff; }
+    button.btn-warning, a.btn-warning { background: var(--yellow); color: #000; }
+    button.btn-danger, a.btn-danger { background: var(--red); color: #fff; }
     button:disabled { opacity: 0.35; cursor: not-allowed; filter: none !important; }
 
     .role-btn {
@@ -78,6 +78,20 @@
       background: #090d16; border: 2px solid var(--green); border-radius: 8px; padding: 16px; margin-bottom: 12px;
       display: none; flex-direction: column; gap: 14px;
     }
+
+    .result-stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    @media (max-width: 750px) { .result-stats-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: #1e293b; border: 1px solid var(--border); border-radius: 6px; padding: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--text-muted); font-weight: bold; }
+    .stat-value { font-size: 1.25rem; font-weight: bold; font-family: monospace; color: var(--accent); }
+    .stat-sub { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-top: 2px; }
+
     .survey-cta-box {
       background: rgba(56, 189, 248, 0.12); border: 1px solid var(--accent); border-radius: 8px; padding: 12px 14px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
@@ -434,13 +448,34 @@
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
+        <!-- ホスト画面のみ表示（PL画面では非表示） -->
         <button id="btnGoTopFromBanner" class="btn-primary" style="display:none;" onclick="goToTop()">トップへ戻る</button>
       </div>
     </div>
 
-    <!-- ゲーム終了時に表示される「事後アンケート案内」パネル（解除成功時のPL画面上に表示） -->
+    <!-- ゲーム終了時に表示される「クリア統計・事後アンケート案内」パネル -->
     <div id="finishedSurveyPanel" class="finished-panel">
-      <div style="font-weight:bold; font-size:1rem; color:var(--green);" id="finishedHeadline">🎉 全ミッション解除成功！お疲れ様でした</div>
+      <div style="font-weight:bold; font-size:1.05rem; color:var(--green);" id="finishedHeadline">🎉 全ミッション解除成功！お疲れ様でした</div>
+
+      <!-- リザルト統計：クリアタイム / 各PLメッセージ数 / 入力miss数 -->
+      <div class="result-stats-grid">
+        <div class="stat-card">
+          <div class="stat-label" id="statTimeLabel">⏱️ クリアタイム</div>
+          <div class="stat-value" id="statClearTime">--分--秒</div>
+          <div class="stat-sub" id="statTimeNote">解除フェイズ開始からの経過時間</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">💬 各PLのメッセージ数</div>
+          <div class="stat-value" id="statMsgTotal">計 0 通</div>
+          <div class="stat-sub" id="statMsgBreakdown">PL1: 0 / PL2: 0 / PL3: 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">⚠️ 入力miss数</div>
+          <div class="stat-value" style="color:var(--red);" id="statMissTotal">0 回</div>
+          <div class="stat-sub" id="statMissBreakdown">PL1: 0 / PL2: 0 / PL3: 0</div>
+        </div>
+      </div>
+
       <div class="survey-cta-box">
         <div>
           <div style="font-weight:bold; color:var(--accent); font-size:0.95rem;">📝 事後アンケートのご回答のお願い</div>
@@ -709,6 +744,10 @@
     let manualCollapsed = false;
     let defuseInfoOpen = false;
 
+    let roomDefuseStartTime = null;
+    let roomFinishedTime = null;
+    let roomMissCounts = { PL1: 0, PL2: 0, PL3: 0 };
+
     let pl3CooldownTimer = null;
     let pl3CooldownRemaining = 0;
 
@@ -959,7 +998,15 @@
       }
 
       if (now.getHours() >= 21 && currentPhase !== 'FINISHED') {
-        endGame("TIME_UP_21");
+        if (roomRef) {
+          roomRef.update({
+            phase: 'FINISHED',
+            endReason: 'TIME_UP_21',
+            finishedTime: Date.now()
+          });
+        } else {
+          endGame("TIME_UP_21");
+        }
       }
     }
 
@@ -977,6 +1024,7 @@
     }
 
     function goToTop() {
+      if (myRole !== 'HOST') return;
       try {
         localStorage.removeItem('active_coop_room_id');
       } catch (e) {}
@@ -1045,8 +1093,11 @@
       return {
         roomId: rId,
         createdAt: new Date().toISOString(),
+        defuseStartTime: null,
+        finishedTime: null,
         phase: 'PREPARE',
         readyStatus: { PL1: false, PL2: false, PL3: false },
+        missCounts: { PL1: 0, PL2: 0, PL3: 0 },
         assignedManuals: {
           PL1: lineOrderShuffled[0],
           PL2: lineOrderShuffled[1],
@@ -1126,6 +1177,15 @@
         if (data.bParityTarget) bParityTarget = data.bParityTarget;
         if (data.lineCButtons) lineCButtonsByRole = data.lineCButtons;
         if (data.pl2Unlocked) pl2Unlocked = data.pl2Unlocked;
+        if (data.defuseStartTime) roomDefuseStartTime = data.defuseStartTime;
+        if (data.finishedTime) roomFinishedTime = data.finishedTime;
+        if (data.missCounts) {
+          roomMissCounts = {
+            PL1: data.missCounts.PL1 || 0,
+            PL2: data.missCounts.PL2 || 0,
+            PL3: data.missCounts.PL3 || 0
+          };
+        }
 
         if (data.progress) {
           pipelineData.A.step3.solved = !!data.progress.aSolved;
@@ -1171,10 +1231,18 @@
         updateProgress();
 
         if (pipelineData.A.step3.solved && pipelineData.B.step3.solved && lineCSolved && currentPhase !== 'FINISHED') {
-          roomRef.update({ phase: 'FINISHED', endReason: 'CLEAR' });
+          roomRef.update({
+            phase: 'FINISHED',
+            endReason: 'CLEAR',
+            finishedTime: Date.now()
+          });
         }
-        if (data.phase === 'FINISHED' && prevPhase !== 'FINISHED') {
-          endGame(data.endReason || "CLEAR");
+        if (data.phase === 'FINISHED') {
+          if (prevPhase !== 'FINISHED') {
+            endGame(data.endReason || "CLEAR");
+          } else {
+            updateResultStats(data.endReason || "CLEAR");
+          }
         }
       });
 
@@ -1199,7 +1267,10 @@
           hostLog(`【チャット】[${msgObj.sender}] "${msgObj.text}"`, 'chat');
         }
 
-        // 終了フェイズ中は更新ボタンなしでリアルタイム表示
+        if (currentPhase === 'FINISHED') {
+          updateResultStats();
+        }
+
         if (currentPhase === 'FINISHED' || myRole === 'HOST' || msgObj.sender === myRole || !initialChatLoaded) {
           displayedMessageIds.add(msgId);
           renderChatLog();
@@ -1213,6 +1284,9 @@
         initialChatLoaded = true;
         masterMessages.forEach(m => displayedMessageIds.add(m.id));
         renderChatLog();
+        if (currentPhase === 'FINISHED') {
+          updateResultStats();
+        }
       });
 
       if (myRole === 'HOST') {
@@ -1234,6 +1308,16 @@
         text: text,
         level: level
       });
+    }
+
+    function recordInputMiss(detail) {
+      if (myRole && ['PL1', 'PL2', 'PL3'].includes(myRole)) {
+        roomMissCounts[myRole] = (roomMissCounts[myRole] || 0) + 1;
+        if (roomRef) {
+          roomRef.child(`missCounts/${myRole}`).transaction(cur => (cur || 0) + 1);
+        }
+      }
+      pushAuditLog(`【間違えた入力】[${myRole}] ${detail}`, 'error');
     }
 
     // =========================================================================
@@ -1260,6 +1344,7 @@
 
         if (roomData.readyStatus.PL1 && roomData.readyStatus.PL2 && roomData.readyStatus.PL3 && roomData.phase === 'PREPARE') {
           roomData.phase = 'DEFUSE';
+          roomData.defuseStartTime = Date.now();
         }
         return roomData;
       }, (error, committed, snapshot) => {
@@ -1339,14 +1424,14 @@
         bannerTitle.textContent = "【ゲーム終了・感想戦】";
         bannerDesc.textContent = "解除成功時の画面をベースに、他のPL視点の切替・感想戦チャット・事後アンケートを行えます。";
         readyBtn.style.display = "none";
-        goTopBtn.style.display = "inline-block";
+        // PLの画面には「トップへ戻る」ボタンを出さない（HOSTのみ表示）
+        goTopBtn.style.display = (myRole === 'HOST') ? "inline-block" : "none";
         finishedPanel.style.display = "flex";
         defuseInfoSection.style.display = "flex";
         prepareGuide.style.display = "none";
         playArea.style.display = "flex";
         switcherBar.style.display = "flex";
 
-        // 終了後は更新ボタンをなくし、リアルタイムチャットとして機能させる
         refreshBtn.style.display = "none";
         refreshRuleLine.style.display = "none";
         chatHeaderTitle.textContent = "感想戦チャット（リアルタイム表示）";
@@ -1802,7 +1887,7 @@
     }
 
     // =========================================================================
-    // ミッション操作アクション（Firebase DB更新）
+    // ミッション操作アクション（Firebase DB更新＆入力missカウント）
     // =========================================================================
     function tryUnlock(btnEl, moduleId) {
       if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
@@ -1819,7 +1904,7 @@
         renderModules();
       } else {
         err.textContent = "エラー";
-        pushAuditLog(`【間違えた入力】[${myRole}] モジュール ${moduleId} ロック解除エラー`, 'error');
+        recordInputMiss(`モジュール ${moduleId} ロック解除エラー`);
       }
     }
 
@@ -1854,7 +1939,7 @@
         msg.textContent = "エラー";
         msg.style.color = "var(--red)";
         syncMyStateToHost({ b2Key: "ERROR" });
-        pushAuditLog(`【間違えた入力】[${myRole}] [B-2] パスワード出力エラー`, 'error');
+        recordInputMiss(`[B-2] パスワード出力エラー`);
       }
     }
 
@@ -1879,6 +1964,7 @@
 
       if (!cur.sym || !cur.col) {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
+        recordInputMiss(`[${line.name}] 未選択決定エラー`);
         return;
       }
       if (cur.sym === line.step3.targetSym && cur.col === line.step3.targetCol) {
@@ -1889,7 +1975,7 @@
         renderModules();
       } else {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        pushAuditLog(`【間違えた入力】[${myRole}] [${line.name}] 認証エラー`, 'error');
+        recordInputMiss(`[${line.name}] 認証エラー`);
       }
     }
 
@@ -1923,6 +2009,7 @@
       const resSpan = document.getElementById(`result-${lineKey}`);
       if (numpadInputB.length !== 3) {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
+        recordInputMiss(`[${line.name}] 桁数不足エラー`);
         return;
       }
       if (numpadInputB === bTargetPasscode) {
@@ -1933,7 +2020,7 @@
         renderModules();
       } else {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        pushAuditLog(`【間違えた入力】[${myRole}] [${line.name}] テンキー認証エラー`, 'error');
+        recordInputMiss(`[${line.name}] テンキー認証エラー`);
       }
     }
 
@@ -1968,7 +2055,7 @@
           'progress/cTarget': 1,
           lineCButtons: newButtons
         });
-        pushAuditLog(`【間違えた入力】[ミッションC] ${myRole} が誤って [${wrong}] を押下 (正解: [${expected}]) ➜ リセット＆再シャッフル`, 'error');
+        recordInputMiss(`[ミッションC] 誤って [${wrong}] を押下 (正解: [${expected}])`);
         renderModules();
       }
     }
@@ -2091,15 +2178,68 @@
     }
 
     // =========================================================================
-    // 終了処理（解除成功時のPL画面ベース＋他PL視点切替＋リアルタイム感想戦）
+    // 終了処理 & リザルト統計（クリアタイム・各PLメッセージ数・入力miss数）
     // =========================================================================
+    function formatDurationJapanese(ms) {
+      if (!ms || ms < 0) return "0分00秒";
+      const totalSec = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hours > 0) {
+        return `${hours}時間${String(mins).padStart(2, '0')}分${String(secs).padStart(2, '0')}秒`;
+      }
+      return `${mins}分${String(secs).padStart(2, '0')}秒`;
+    }
+
+    function updateResultStats(reason) {
+      const timeLabel = document.getElementById('statTimeLabel');
+      const timeVal = document.getElementById('statClearTime');
+      const timeNote = document.getElementById('statTimeNote');
+
+      const endMs = roomFinishedTime || Date.now();
+      const startMs = roomDefuseStartTime || Date.parse(currentSessionData.startTime) || endMs;
+      const durationStr = formatDurationJapanese(endMs - startMs);
+
+      if (reason && reason !== "CLEAR") {
+        timeLabel.textContent = "⏱️ 終了ステータス（強制終了）";
+        timeVal.textContent = `強制終了 (${durationStr})`;
+        timeVal.style.color = "var(--red)";
+        timeNote.textContent = "制限時間（21:00）到達により強制終了";
+      } else {
+        timeLabel.textContent = "⏱️ クリアタイム";
+        timeVal.textContent = durationStr;
+        timeVal.style.color = "var(--accent)";
+        timeNote.textContent = "解除フェイズ開始から全ミッション完了までの時間";
+      }
+
+      // 各PLごとのメッセージ数（ゲーム中の送信＋感想戦チャットを含むシステムメッセージ以外）
+      // ※ゲーム中のメッセージのみに限定したい場合は timestamp <= endMs でフィルタ可能
+      const gameMsgs = masterMessages.filter(m => !m.isSystem && (!roomFinishedTime || !m.timestamp || m.timestamp <= roomFinishedTime + 1500));
+      const c1 = gameMsgs.filter(m => m.sender === 'PL1').length;
+      const c2 = gameMsgs.filter(m => m.sender === 'PL2').length;
+      const c3 = gameMsgs.filter(m => m.sender === 'PL3').length;
+      const totalMsgs = c1 + c2 + c3;
+
+      document.getElementById('statMsgTotal').textContent = `計 ${totalMsgs} 通`;
+      document.getElementById('statMsgBreakdown').textContent = `PL1: ${c1}通 / PL2: ${c2}通 / PL3: ${c3}通`;
+
+      // 入力miss数
+      const m1 = roomMissCounts.PL1 || 0;
+      const m2 = roomMissCounts.PL2 || 0;
+      const m3 = roomMissCounts.PL3 || 0;
+      const totalMiss = m1 + m2 + m3;
+
+      document.getElementById('statMissTotal').textContent = `${totalMiss} 回`;
+      document.getElementById('statMissBreakdown').textContent = `PL1: ${m1}回 / PL2: ${m2}回 / PL3: ${m3}回`;
+    }
+
     function endGame(reason) {
       currentPhase = 'FINISHED';
       currentSessionData.endTime = new Date().toISOString();
       currentSessionData.clearStatus = (reason === "CLEAR") ? "SUCCESS" : "TIMEOUT_21";
       saveSessionToStorage();
 
-      // 自分がPLの場合はそのPLの画面をそのままベースにし、視点切替ボタンで他PLも閲覧可能にする
       if (myRole !== 'HOST') {
         viewingRole = myRole;
       }
@@ -2110,9 +2250,9 @@
         headline.style.color = "var(--green)";
         if (myRole === 'HOST') hostLog("【実験クリア】全ミッションが解除されました！", 'info');
       } else {
-        headline.textContent = "⌛ 作戦時間終了 (21:00)";
+        headline.textContent = "⌛ 作戦時間終了・強制終了 (21:00)";
         headline.style.color = "var(--red)";
-        if (myRole === 'HOST') hostLog("【作戦時間終了】21:00を迎えました。", 'warn');
+        if (myRole === 'HOST') hostLog("【作戦時間終了】21:00を迎えたため強制終了しました。", 'warn');
       }
 
       document.querySelectorAll('#roleSwitcherBar .role-btn').forEach(btn => {
@@ -2125,6 +2265,7 @@
       renderManuals();
       renderOtpPanel();
       renderModules();
+      updateResultStats(reason);
     }
 
     function copyRoleUrl(role) {
