@@ -2375,6 +2375,13 @@
         chatIn.disabled = (myRole === 'HOST');
         chatIn.maxLength = 40;
         document.getElementById('charMaxLimit').textContent = "40";
+        if (pl3CooldownTimer) {
+          clearInterval(pl3CooldownTimer);
+          pl3CooldownTimer = null;
+        }
+        pl3CooldownRemaining = 0;
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "🔄 更新";
         renderRoleConstraints();
         checkInput();
       } else if (currentPhase === 'DEFUSE') {
@@ -3128,13 +3135,13 @@
     }
 
     function triggerChatRefresh() {
-      if (myRole === 'PL3' && pl3CooldownRemaining > 0) return;
+      if (myRole === 'PL3' && currentPhase !== 'PREPARE' && pl3CooldownRemaining > 0) return;
 
       masterMessages.forEach(m => displayedMessageIds.add(m.id));
       renderChatLog();
       updateUnreadBadges();
 
-      if (myRole === 'PL3') {
+      if (myRole === 'PL3' && currentPhase !== 'PREPARE') {
         startPl3Cooldown();
       }
     }
