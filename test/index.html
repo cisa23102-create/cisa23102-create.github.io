@@ -1643,6 +1643,39 @@
 
     let currentTargetNumC = 1;
     let lineCSolved = false;
+    const SYMBOL_COLOR_HEX = {
+      "青": "#38bdf8",
+      "黄": "#eab308",
+      "紫": "#c084fc",
+      "赤": "#f43f5e"
+    };
+
+    function pickRandomMissionAState(excludeSym = null, excludeCol = null) {
+      const symCandidates = inSymbolsA.filter(s => s !== excludeSym);
+      const colCandidates = colors.map(c => c.name).filter(n => n !== excludeCol);
+      const nextSym = symCandidates[Math.floor(Math.random() * symCandidates.length)] || inSymbolsA[0];
+      const nextCol = colCandidates[Math.floor(Math.random() * colCandidates.length)] || colors[0].name;
+      return {
+        symbol: nextSym,
+        colorName: nextCol,
+        hex: SYMBOL_COLOR_HEX[nextCol] || "#38bdf8"
+      };
+    }
+
+    function applyMissionAState(symbol, colorName) {
+      const validSym = inSymbolsA.includes(symbol) ? symbol : "in_2";
+      const validCol = colors.some(c => c.name === colorName) ? colorName : "青";
+      const expected = matrixA[validSym][validCol];
+
+      pipelineData.A.step1.symbol = validSym;
+      pipelineData.A.step1.colorName = validCol;
+      pipelineData.A.step1.hex = SYMBOL_COLOR_HEX[validCol] || "#38bdf8";
+
+      if (expected) {
+        pipelineData.A.step3.targetSym = expected.sym;
+        pipelineData.A.step3.targetCol = expected.col;
+      }
+    }
 
     const pipelineData = {
       A: {
@@ -1691,39 +1724,39 @@
           {
             tag: "モジュール A-1（マークを見る担当）",
             title: "隠れているマークと色を確認する",
-            text: "枠の上にカーソルを乗せる（スマホは長押し）と、隠れていた『ひし形のマーク』と『色』が1つずつ見えます。<br>見えた内容を、A-2（表を持つ人）にチャットで教えてください。<br><span style='color:var(--text-muted);'>※伝え方の例：「右半分が塗られたひし形で、色は緑です」</span>"
+            text: "枠の上にカーソルを乗せる（スマホは長押し）と、隠れていた『マーク』と『色』が1つずつ見えます。<br>これはA-2で使用します。"
           },
           {
             tag: "モジュール A-2（表を見る担当）",
             title: "変換表で新しいマークと色を調べる",
-            text: "A-1の人から聞いた『マーク（縦の列）』と『色（横の列）』がぶつかるマス目を見ます。<br>そこに書かれている『新しい四角のマーク』と『新しい色』が答えです。A-3（選ぶ人）に伝えてください。<br><span style='color:var(--text-muted);'>※変換の例：表で「上半分が塗られた四角・白」と書いてあったら、それをそのまま伝えます。</span>"
+            text: "A-1の『マーク（縦の列）』と『色（横の列）』がぶつかるマス目を見ます。<br>そこに書かれている『新しいマーク』と『新しい色』が答えです。<br>この答えはA-3で使用します。"
           },
           {
             tag: "モジュール A-3（ボタンを押す担当）",
             title: "変換後のマークと色を選んで決定する",
-            text: "A-2の人から聞いた『新しい四角のマーク』と『新しい色』をそれぞれ1つずつ選び、「決定」ボタンを押してください。合っていればクリアです。"
+            text: "A-2の『新しいマーク』と『新しい色』をそれぞれ1つずつ選び、「決定」ボタンを押してください。合っていればクリアです。<br>なお、間違えたものを入力するとA-1の記号がリセットされます。"
           }
         ]
       },
       "B": {
-        lineName: "ミッションB：時計のタイミング合わせルール",
+        lineName: "ミッションB：条件に合わせたパスワード生成ルール",
         tagClass: "pipe-B",
-        summary: "ミッションBは【①2桁の数字を見る】➜【②時計の分を見てパスワードを出す】➜【③3桁のパスワードを打ち込む】の3段階です。",
+        summary: "ミッションBは【①2桁の数字を見る】➜【②条件通りに入力しパスワードを出す】➜【③3桁のパスワードを打ち込む】の3段階です。",
         steps: [
           {
             tag: "モジュール B-1（数字を見る担当）",
             title: "隠れている2桁の数字を確認する",
-            text: "枠の上にカーソルを乗せる（スマホは長押し）と、2桁の数字が1つ見えます。<br>その数字をB-2（パスワードを出す人）にチャットで教えてください。<br><span style='color:var(--text-muted);'>※伝え方の例：「B-1の数字は 99 でした」</span>"
+            text: "枠の上にカーソルを乗せる（スマホは長押し）と、2桁の数字が1つ見えます。<br>その2桁の数字はB-2に入力する数字です。"
           },
           {
             tag: "モジュール B-2（パスワードを出す担当）",
             title: "決まったタイミングの瞬間にボタンを押す",
-            text: "B-1から聞いた2桁の数字を入力して「パスワードを出す」ボタンを押します。<br>ただし、<b>画面上部の現在時刻の『分』の1の位（下線がついている数字）が指定の条件（偶数または奇数）になっている間</b>に押さないとエラーになります。出た3桁の数字をB-3の人に伝えてください。<br><span style='color:var(--text-muted);'>※例：条件が『奇数』なら、12:3<b>1</b> や 12:3<b>5</b> の間に押すと「123」のような3桁の番号が出ます。</span>"
+            text: "B-1から聞いた2桁の数字を入力して「パスワードを出す」ボタンを押します。<br>ただし、モジュールC-3に書かれた条件で押さないとエラーになります。<br>出た3桁の数字はB-3に入力する数字です。"
           },
           {
             tag: "モジュール B-3（パスワードを打つ担当）",
             title: "出た3桁のパスワードをテンキーで入力する",
-            text: "B-2の人から聞いた3桁の数字を画面のテンキーで押し、「決定」ボタンを押してください。<br>※B-2の人がいつボタンを押せるかの条件（偶数か奇数か）はこの画面の上にも書かれているので、最初にB-2の人に教えてあげましょう。"
+            text: "B-2の人から聞いた3桁の数字を画面のテンキーで押し、「決定」ボタンを押してください。<br>このモジュールはB-2の条件が書かれているため要確認。"
           }
         ]
       },
@@ -1739,13 +1772,13 @@
           },
           {
             tag: "進め方",
-            title: "「1」から順番に声をかけ合って押す",
-            text: "最初は『1』を持っている人がボタンを押します。次に『2』を持っている人が押します。このように12まで順番に押せればクリアです。<br><span style='color:var(--text-muted);'>※チャット例：「1と4と9を持ってます！」「じゃあ1を押しますね、次は2の人お願いします」</span>"
+            title: "「1」から順番に押す",
+            text: "最初は『1』を持っている人がボタンを押します。次に『2』を持っている人が押します。このように12まで順番に押せればクリアです。"
           },
           {
             tag: "注意すること",
             title: "順番を間違えると最初からやり直し",
-            text: "次の順番ではない数字を誰かが間違えて押してしまうと、<b>最初から（1番から）やり直しになり、全員の数字も配り直されます</b>。焦らずチャットで確認してから押してください。"
+            text: "次の順番ではない数字を誰かが間違えて押してしまうと、最初から（1番から）やり直しになり、全員の数字も配り直されます。"
           }
         ]
       }
@@ -2030,6 +2063,9 @@
             C: data.progress.cClearedAt || missionClearTimes.C || null
           };
           currentSessionData.missionClearTimes = { ...missionClearTimes };
+        }
+        if (data.progress.aSymbol && data.progress.aColor) {
+          applyMissionAState(data.progress.aSymbol, data.progress.aColor);
         }
 
         if (data.presence && myRole === 'HOST') {
@@ -2871,8 +2907,18 @@
         pushAuditLog(`【解除成功】[${myRole}] が [${line.name}] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
-        resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        recordInputMiss(`[${line.name}] 認証エラー`);
+        const nextState = pickRandomMissionAState(line.step1.symbol, line.step1.colorName);
+        applyMissionAState(nextState.symbol, nextState.colorName);
+        selectedInputs[lineKey] = { sym: null, col: null };
+        resSpan.innerHTML = "<span style='color:var(--red);'>エラー（A-1が変化しました）</span>";
+        if (roomRef) {
+          roomRef.child('progress').update({
+            aSymbol: nextState.symbol,
+            aColor: nextState.colorName
+          });
+        }
+        recordInputMiss(`[${line.name}] 認証エラー ➜ A-1を [${nextState.symbol} / ${nextState.colorName}] に変更`);
+        renderModules();
       }
     }
 
