@@ -2033,6 +2033,9 @@
         const prevCSolved = lineCSolved;
         const prevCTarget = currentTargetNumC;
         const prevUnlockedStr = JSON.stringify(pl2Unlocked);
+        const prevASymbol = pipelineData.A.step1.symbol;
+        const prevAColor = pipelineData.A.step1.colorName;
+        const prevLineCStr = JSON.stringify(lineCButtonsByRole);
 
         currentPhase = data.phase || 'PREPARE';
         readyStatus = data.readyStatus || { PL1: false, PL2: false, PL3: false };
@@ -2106,7 +2109,10 @@
           prevBSolved !== pipelineData.B.step3.solved ||
           prevCSolved !== lineCSolved ||
           prevCTarget !== currentTargetNumC ||
-          prevUnlockedStr !== JSON.stringify(pl2Unlocked)
+          prevUnlockedStr !== JSON.stringify(pl2Unlocked) ||
+          prevASymbol !== pipelineData.A.step1.symbol ||
+          prevAColor !== pipelineData.A.step1.colorName ||
+          prevLineCStr !== JSON.stringify(lineCButtonsByRole)
         ) {
           renderModules();
         }
