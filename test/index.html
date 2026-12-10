@@ -114,6 +114,21 @@
     .send-btn { background: var(--accent); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
     .char-counter { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
 
+    /* 準備フェイズ案内カード */
+    .prepare-guide-card {
+      background: #090d16; border: 2px solid var(--yellow); border-radius: 8px; padding: 18px;
+    }
+    .prepare-guide-header {
+      font-weight: bold; font-size: 1.05rem; color: var(--yellow); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .prepare-guide-block {
+      background: #1e293b; border-radius: 6px; padding: 14px; font-size: 0.9rem; line-height: 1.75; color: var(--text);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .prepare-notice-box {
+      background: rgba(244, 63, 94, 0.12); border: 1px solid var(--red); border-radius: 6px; padding: 10px 12px; color: #fecdd3; font-size: 0.86rem;
+    }
+
     /* マニュアル常時閲覧カード */
     .integrated-manual-card {
       background: #090d16; border: 2px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;
@@ -369,7 +384,7 @@
     <div id="phaseBanner" class="phase-banner">
       <div>
         <span style="font-weight:bold;" id="phaseTitle">【準備フェイズ】</span>
-        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">あなたに割り当てられたラインの解除マニュアルを確認しましょう。完了したら準備完了を押してください。</span>
+        <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">目的と注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。</span>
       </div>
       <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
     </div>
@@ -393,12 +408,12 @@
         <div class="rule-box">
           ・1〜40文字まで送信できます<br>
           ・<b>【🔄 更新】を押すと新しいメッセージを受信します</b><br>
-          <span id="chatRuleLineText" style="color:var(--yellow);">※準備フェイズ中はチャット送信できません</span>
+          <span id="chatRuleLineText" style="color:var(--green);">※準備完了前でもチャットを利用できます</span>
         </div>
         <div class="chat-log" id="chatLog"></div>
         <div class="chat-input-area">
           <div class="input-row">
-            <input type="text" id="chatInput" class="chat-input" placeholder="解除フェイズ開始後に送信可能" maxlength="40" disabled oninput="handleChatInput(this.value)">
+            <input type="text" id="chatInput" class="chat-input" placeholder="メッセージ (1~40字)" maxlength="40" oninput="handleChatInput(this.value)">
             <button id="sendBtn" class="send-btn" disabled onclick="sendMessage()">送信</button>
           </div>
           <div class="char-counter"><span id="charCount">0</span>/40文字</div>
@@ -406,12 +421,32 @@
       </div>
 
       <div class="modules-section" id="modulesSection">
-        <!-- マニュアルは常時表示（折りたたみも可能） -->
-        <div id="manualContainer">
-          <div id="manualCardsList"></div>
+        <!-- 準備フェイズ案内（マニュアルは非表示、目的・進行・注意事項を表示） -->
+        <div id="prepareGuideContainer" class="prepare-guide-card">
+          <div class="prepare-guide-header">📋 ゲーム開始前のご案内（目的・進行・注意事項）</div>
+          <div class="prepare-guide-block">
+            <div>
+              <b style="color:var(--accent);">【目的】</b><br>
+              3つのミッションがあり、それぞれ3つのモジュールを介することでミッションをクリアすることができます。
+            </div>
+            <div>
+              <b style="color:var(--yellow);">【進行とマニュアルについて】</b><br>
+              各プレイヤーで見ているモジュールや制限は違います。<br>
+              モジュールや制限の解除方法は各マニュアルに表示されます。<br>
+              <span style="color:var(--text-muted); font-size:0.84rem;">※この段階ではマニュアルは表示されません。「準備完了」を押して全員が揃うとマニュアルとミッションが表示されます。</span>
+            </div>
+            <div class="prepare-notice-box">
+              <b>【注意事項】</b><br>
+              共通の制限としてPL間のコミュニケーションを本ゲーム以外で行うことを禁止いたします。(もし話してしまった場合事後アンケートの感想欄に詳細を記載してください。)
+            </div>
+          </div>
         </div>
 
+        <!-- 解除フェイズ以降：マニュアル常時表示＋ミッション操作 -->
         <div id="activePlayContainer" style="display:none; flex-direction:column; gap:12px;">
+          <div id="manualContainer">
+            <div id="manualCardsList"></div>
+          </div>
           <div class="otp-display-panel" id="otpPanel" style="display:none;"></div>
           <div class="pl3-info-banner" id="pl3Banner" style="display:none;">
             <div><b>案内:</b> モジュールは1つ完了するごとに次が表示されます。</div>
@@ -431,7 +466,7 @@
       <form id="reflectionForm" onsubmit="submitReflection(event)" style="margin-bottom:20px;">
         <div class="survey-group">
           <label>思ったこと・感じたこと</label>
-          <textarea name="reflection_text" rows="4" required placeholder="プレイしてみて思ったこと、感じたこと、伝えたいことなどを自由に書いてください"></textarea>
+          <textarea name="reflection_text" rows="4" required placeholder="プレイしてみて思ったこと、感じたこと、本ゲーム外で話してしまった場合の状況などを自由に書いてください"></textarea>
         </div>
 
         <div style="text-align:center; margin-top:16px;">
@@ -551,7 +586,6 @@
     let pl3CooldownTimer = null;
     let pl3CooldownRemaining = 0;
 
-    let roleConnected = { PL1: false, PL2: false, PL3: false };
     let generatedUrls = { PL1: "", PL2: "", PL3: "" };
 
     let assignedManualByRole = { PL1: 'A', PL2: 'B', PL3: 'C' };
@@ -625,13 +659,13 @@
 
     const pipelineData = {
       A: {
-        type: "symbol_matrix", name: "ラインA", tagClass: "pipe-A",
+        type: "symbol_matrix", name: "ミッションA", tagClass: "pipe-A",
         step1: { symbol: "in_2", colorName: "青", hex: "#38bdf8" },
         step2: { matrix: matrixA },
         step3: { optionsSym: outSymbolsA, optionsCol: colors, targetSym: "out_1", targetCol: "黄", solved: false }
       },
       B: {
-        type: "numeric_pass", name: "ラインB", tagClass: "pipe-B",
+        type: "numeric_pass", name: "ミッションB", tagClass: "pipe-B",
         step1: { rawCode: bCurrentSignal },
         step2: {
           convert: (val, min1) => {
@@ -647,7 +681,7 @@
         },
         step3: { solved: false }
       },
-      C: { type: "sequence_press", name: "ラインC", tagClass: "pipe-C", solved: false }
+      C: { type: "sequence_press", name: "ミッションC", tagClass: "pipe-C", solved: false }
     };
 
     let currentOtpHourKey = "";
@@ -663,9 +697,9 @@
 
     const integratedLineManuals = {
       "A": {
-        lineName: "ラインA: 記号・色彩変換プロトコル",
+        lineName: "ミッションA: 記号・色彩変換プロトコル",
         tagClass: "pipe-A",
-        summary: "ラインAは【隠し記号の検出】➜【対応表マトリクスでの変換】➜【正しい記号・色の選択決定】の3ステップで構成される暗号変換システムです。",
+        summary: "ミッションAは【隠し記号の検出】➜【対応表マトリクスでの変換】➜【正しい記号・色の選択決定】の3ステップで構成される暗号変換システムです。",
         steps: [
           {
             tag: "モジュール A-1 (検出)",
@@ -680,14 +714,14 @@
           {
             tag: "モジュール A-3 (最終決定)",
             title: "認証コードの選択と決定",
-            text: "対応表から導き出された正しい記号と色をそれぞれ選択し、『決定』ボタンを押してください。正解していればラインAの解除が完了します。誤っていた場合は『エラー』と表示されます。"
+            text: "対応表から導き出された正しい記号と色をそれぞれ選択し、『決定』ボタンを押してください。正解していればミッションAの解除が完了します。誤っていた場合は『エラー』と表示されます。"
           }
         ]
       },
       "B": {
-        lineName: "ラインB: 時刻同期型シグナル変換プロトコル",
+        lineName: "ミッションB: 時刻同期型シグナル変換プロトコル",
         tagClass: "pipe-B",
-        summary: "ラインBは【シグナル検出】➜【時計連動パスワード出力】➜【テンキー認証】の3ステップで構成される時間制限付きシステムです。",
+        summary: "ミッションBは【シグナル検出】➜【時計連動パスワード出力】➜【テンキー認証】の3ステップで構成される時間制限付きシステムです。",
         steps: [
           {
             tag: "モジュール B-1 (シグナル検出)",
@@ -707,9 +741,9 @@
         ]
       },
       "C": {
-        lineName: "ラインC: 分散型シーケンス順次起動プロトコル",
+        lineName: "ミッションC: 分散型シーケンス順次起動プロトコル",
         tagClass: "pipe-C",
-        summary: "ラインCは、全プレイヤーの手元に分散された1〜12の番号ボタンを、チーム全員で順番通りに押し進める協調システムです。",
+        summary: "ミッションCは、全プレイヤーの手元に分散された1〜12の番号ボタンを、チーム全員で順番通りに押し進める協調システムです。",
         steps: [
           {
             tag: "全体構成",
@@ -1099,7 +1133,7 @@
         if (committed && snapshot && snapshot.val().phase === 'DEFUSE') {
           roomRef.child('messages').push({
             sender: "SYSTEM",
-            text: "🚀 全員が準備完了しました。解除フェイズを開始します！",
+            text: "🚀 全員が準備完了しました。解除フェイズを開始します！マニュアルを確認してミッションを進めてください。",
             isSystem: true,
             timestamp: firebase.database.ServerValue.TIMESTAMP
           });
@@ -1113,27 +1147,29 @@
       const bannerDesc = document.getElementById('phaseDesc');
       const readyBtn = document.getElementById('btnReadyComplete');
       const chatIn = document.getElementById('chatInput');
-      const sendBtn = document.getElementById('sendBtn');
-      const playArea = document.getElementById('activePlayContainer');
       const ruleText = document.getElementById('chatRuleLineText');
+      const prepareGuide = document.getElementById('prepareGuideContainer');
+      const playArea = document.getElementById('activePlayContainer');
 
       if (currentPhase === 'PREPARE') {
         bannerTitle.textContent = "【準備フェイズ】";
-        bannerDesc.textContent = "配布されたライン解除マニュアルを読みましょう。完了したら準備完了を押してください。";
+        bannerDesc.textContent = "目的と注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。";
         readyBtn.style.display = (myRole === 'HOST') ? "none" : "inline-block";
-        chatIn.disabled = true;
-        chatIn.placeholder = "解除フェイズ開始後に送信可能";
-        sendBtn.disabled = true;
+        chatIn.disabled = (myRole === 'HOST');
+        chatIn.placeholder = "メッセージ (1~40字)";
+        checkInput();
+        prepareGuide.style.display = "block";
         playArea.style.display = "none";
         if (ruleText) ruleText.style.display = "inline";
       } else if (currentPhase === 'DEFUSE') {
         const parityText = (bParityTarget === "even") ? "偶数" : "奇数";
         bannerTitle.textContent = "【解除フェイズ 進行中】";
-        bannerDesc.textContent = `マニュアルは上部からいつでも確認できます。(モジュールB条件: 分の1桁目が『${parityText}』)`;
+        bannerDesc.textContent = `マニュアルは上部からいつでも確認できます。(ミッションB条件: 分の1桁目が『${parityText}』)`;
         readyBtn.style.display = "none";
         chatIn.disabled = (myRole === 'HOST');
         chatIn.placeholder = "メッセージ (1~40字)";
         checkInput();
+        prepareGuide.style.display = "none";
         playArea.style.display = "flex";
         if (ruleText) ruleText.style.display = "none";
       }
@@ -1320,7 +1356,7 @@
     }
 
     // =========================================================================
-    // モジュール描画（SVG画像対応）
+    // ミッション描画（SVG画像対応）
     // =========================================================================
     function renderModules() {
       const container = document.getElementById('modulesContainer');
@@ -1561,7 +1597,7 @@
     }
 
     // =========================================================================
-    // モジュール操作アクション（Firebase DB更新）
+    // ミッション操作アクション（Firebase DB更新）
     // =========================================================================
     function tryUnlock(btnEl, moduleId) {
       if (myRole === 'HOST') return;
@@ -1644,11 +1680,11 @@
         line.step3.solved = true;
         resSpan.innerHTML = "<span style='color:var(--green);'>解除完了</span>";
         roomRef.child('progress/aSolved').set(true);
-        pushAuditLog(`【解除成功】[${myRole}] が [ライン${lineKey}] の認証に成功し解除完了！`, 'info');
+        pushAuditLog(`【解除成功】[${myRole}] が [${line.name}] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        pushAuditLog(`【間違えた入力】[${myRole}] [ライン${lineKey}] 認証エラー`, 'error');
+        pushAuditLog(`【間違えた入力】[${myRole}] [${line.name}] 認証エラー`, 'error');
       }
     }
 
@@ -1678,6 +1714,7 @@
 
     function submitNumericPipeline(lineKey) {
       if (myRole === 'HOST') return;
+      const line = pipelineData[lineKey];
       const resSpan = document.getElementById(`result-${lineKey}`);
       if (numpadInputB.length !== 3) {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
@@ -1687,11 +1724,11 @@
         pipelineData[lineKey].step3.solved = true;
         resSpan.innerHTML = "<span style='color:var(--green);'>解除完了</span>";
         roomRef.child('progress/bSolved').set(true);
-        pushAuditLog(`【解除成功】[${myRole}] が [ラインB] の認証に成功し解除完了！`, 'info');
+        pushAuditLog(`【解除成功】[${myRole}] が [${line.name}] の認証に成功し解除完了！`, 'info');
         renderModules();
       } else {
         resSpan.innerHTML = "<span style='color:var(--red);'>エラー</span>";
-        pushAuditLog(`【間違えた入力】[${myRole}] [ラインB] テンキー認証エラー`, 'error');
+        pushAuditLog(`【間違えた入力】[${myRole}] [${line.name}] テンキー認証エラー`, 'error');
       }
     }
 
@@ -1705,10 +1742,10 @@
         if (nextTarget > 12) {
           lineCSolved = true;
           roomRef.child('progress').update({ cTarget: nextTarget, cSolved: true });
-          pushAuditLog(`【解除成功】[${myRole}] が [ラインC] の最終番号を押下し解除完了！`, 'info');
+          pushAuditLog(`【解除成功】[${myRole}] が [ミッションC] の最終番号を押下し解除完了！`, 'info');
         } else {
           roomRef.child('progress/cTarget').set(nextTarget);
-          pushAuditLog(`【正しい入力】[ラインC] ${myRole} が番号 [${pressed}] を押下 (次目標: [${nextTarget}])`);
+          pushAuditLog(`【正しい入力】[ミッションC] ${myRole} が番号 [${pressed}] を押下 (次目標: [${nextTarget}])`);
         }
         renderModules();
       } else {
@@ -1726,7 +1763,7 @@
           'progress/cTarget': 1,
           lineCButtons: newButtons
         });
-        pushAuditLog(`【間違えた入力】[ラインC] ${myRole} が誤って [${wrong}] を押下 (正解: [${expected}]) ➜ リセット＆再シャッフル`, 'error');
+        pushAuditLog(`【間違えた入力】[ミッションC] ${myRole} が誤って [${wrong}] を押下 (正解: [${expected}]) ➜ リセット＆再シャッフル`, 'error');
         renderModules();
       }
     }
@@ -1753,7 +1790,7 @@
       const counter = document.getElementById('charCount');
       if (!input || !sendBtn || !counter) return;
       counter.textContent = input.value.length;
-      sendBtn.disabled = (myRole === 'HOST' || input.value.length === 0 || input.value.length > 40 || currentPhase !== 'DEFUSE');
+      sendBtn.disabled = (myRole === 'HOST' || input.value.length === 0 || input.value.length > 40);
     }
 
     function renderChatLog() {
@@ -1817,7 +1854,7 @@
     }
 
     function sendMessage() {
-      if (myRole === 'HOST' || currentPhase !== 'DEFUSE' || !roomRef) return;
+      if (myRole === 'HOST' || !roomRef) return;
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text || text.length > 40) return;
@@ -1847,7 +1884,7 @@
       saveSessionToStorage();
 
       if (myRole === 'HOST') {
-        if (reason === "CLEAR") hostLog("【実験クリア】全ラインが解除されました！", 'info');
+        if (reason === "CLEAR") hostLog("【実験クリア】全ミッションが解除されました！", 'info');
         else hostLog("【作戦時間終了】21:00を迎えました。", 'warn');
         hasPostedReflection = true;
         document.getElementById('reflectionForm').style.display = "none";
@@ -1858,9 +1895,9 @@
       const title = document.getElementById('resultTitle');
       const desc = document.getElementById('resultDesc');
       if (reason === "CLEAR") {
-        title.textContent = "🎉 全ライン解除成功！";
+        title.textContent = "🎉 全ミッション解除成功！";
         title.style.color = "var(--green)";
-        desc.textContent = "お疲れ様でした。全てのモジュールが解除されました。お互いに思ったこと・感じたことを共有しましょう。";
+        desc.textContent = "お疲れ様でした。全てのミッションが解除されました。お互いに思ったこと・感じたことを共有しましょう。";
       } else {
         title.textContent = "⌛ 作戦終了 (21:00)";
         title.style.color = "var(--red)";
