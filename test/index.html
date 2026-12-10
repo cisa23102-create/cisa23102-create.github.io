@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,157 +23,515 @@
       --purple: #c084fc;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 12px; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 12px;
+    }
 
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      background: var(--card-bg); padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px; gap: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-bg);
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      gap: 8px;
     }
-    .header-title { font-weight: bold; font-size: 1.1rem; color: var(--accent); }
-    .status-group { display: flex; align-items: center; gap: 12px; font-size: 0.88rem; flex-wrap: wrap; }
-    .timer-badge { background: #000; padding: 4px 10px; border-radius: 4px; font-family: monospace; border: 1px solid var(--border); color: var(--text); font-weight: bold; font-size: 0.95rem; }
-    .timer-min1 { color: var(--yellow); font-weight: bold; font-size: 1.1rem; text-decoration: underline; }
+
+    .header-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+    }
+
+    .timer-badge {
+      background: #000;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .timer-min1 {
+      color: var(--yellow);
+      font-weight: bold;
+      font-size: 1.1rem;
+      text-decoration: underline;
+    }
 
     button {
-      background: var(--border); color: var(--text); border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; transition: all 0.15s;
+      background: var(--border);
+      color: var(--text);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: bold;
+      transition: all 0.15s;
     }
-    button:hover:not(:disabled) { filter: brightness(1.2); }
-    button.btn-primary { background: var(--accent); color: #000; }
-    button.btn-success { background: var(--green); color: #000; }
-    button.btn-warning { background: var(--yellow); color: #000; }
-    button.btn-danger { background: var(--red); color: #fff; }
-    button:disabled { opacity: 0.35; cursor: not-allowed; filter: none !important; }
 
-    .view-container { display: none; width: 100%; max-width: 1300px; margin: 0 auto; }
-    .view-container.active { display: block; }
-    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    button:hover:not(:disabled) {
+      filter: brightness(1.2);
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    button.btn-success {
+      background: var(--green);
+      color: #000;
+    }
+
+    button.btn-warning {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    button.btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: none !important;
+    }
+
+    .view-container {
+      display: none;
+      width: 100%;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .view-container.active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
 
     .host-url-bar {
-      background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;
-      display: flex; flex-direction: column; gap: 10px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .url-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .url-label { width: 55px; font-weight: bold; font-size: 0.85rem; }
+
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .url-label {
+      width: 55px;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+
     .url-input-field {
-      flex: 1; min-width: 260px; background: #1e293b; border: 1px solid var(--border); color: var(--text);
-      padding: 6px 10px; border-radius: 4px; font-family: monospace; font-size: 0.8rem;
+      flex: 1;
+      min-width: 260px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.8rem;
     }
 
     .phase-banner {
-      background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent); border-radius: 6px;
-      padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .pl2-bar-container {
-      display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;
-      background: #090d16; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); flex-wrap: wrap;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      background: #090d16;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
     }
-    .pl2-tab-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pl2-tab-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .tab-btn.active {
-      background: var(--accent); color: #000; font-weight: bold;
+      background: var(--accent);
+      color: #000;
+      font-weight: bold;
       box-shadow: 0 0 10px var(--accent-glow);
     }
 
-    .main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 14px; }
-    .single-view { display: block !important; }
-    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 14px;
+    }
+
+    .single-view {
+      display: block !important;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
 
     .chat-section {
-      background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px; align-self: start;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-self: start;
     }
-    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .refresh-btn {
-      background: var(--accent); color: #000; border: none; padding: 5px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; cursor: pointer;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
     }
+
     .unread-badge {
-      background: var(--red); color: #fff; font-size: 0.75rem; padding: 1px 6px; border-radius: 10px; display: none; font-weight: bold;
+      background: var(--red);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 1px 6px;
+      border-radius: 10px;
+      display: none;
+      font-weight: bold;
     }
+
     .rule-box {
-      background: rgba(56, 189, 248, 0.1); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.5;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      line-height: 1.5;
     }
-    
+
     .chat-log {
-      background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 10px;
-      display: flex; flex-direction: column; gap: 6px; overflow-y: auto; height: 420px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      height: 420px;
     }
 
     .chat-msg {
-      background: #1e293b; padding: 6px 10px; border-radius: 4px; font-size: 0.85rem;
-      border-left: 3px solid var(--accent); word-break: break-all;
+      background: #1e293b;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      border-left: 3px solid var(--accent);
+      word-break: break-all;
     }
-    .chat-msg.mine { border-left-color: var(--green); }
-    .chat-msg.system { border-left-color: var(--yellow); background: rgba(234, 179, 8, 0.15); font-weight: bold; }
 
-    .chat-input-area { display: flex; flex-direction: column; gap: 6px; }
-    .input-row { display: flex; gap: 6px; }
-    .chat-input {
-      flex: 1; background: #090d16; border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 4px; font-size: 0.9rem;
+    .chat-msg.mine {
+      border-left-color: var(--green);
     }
-    .chat-input:disabled { background: #1e293b; cursor: not-allowed; opacity: 0.6; }
-    .send-btn { background: var(--accent); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
-    .char-counter { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
+
+    .chat-msg.system {
+      border-left-color: var(--yellow);
+      background: rgba(234, 179, 8, 0.15);
+      font-weight: bold;
+    }
+
+    .chat-input-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .chat-input:disabled {
+      background: #1e293b;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .send-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .char-counter {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
 
     /* 準備フェイズ案内カード */
     .prepare-guide-card {
-      background: #090d16; border: 2px solid var(--yellow); border-radius: 8px; padding: 18px;
+      background: #090d16;
+      border: 2px solid var(--yellow);
+      border-radius: 8px;
+      padding: 18px;
     }
+
     .prepare-guide-header {
-      font-weight: bold; font-size: 1.05rem; color: var(--yellow); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-weight: bold;
+      font-size: 1.05rem;
+      color: var(--yellow);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
+
     .prepare-guide-block {
-      background: #1e293b; border-radius: 6px; padding: 14px; font-size: 0.9rem; line-height: 1.75; color: var(--text);
-      display: flex; flex-direction: column; gap: 12px;
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 14px;
+      font-size: 0.9rem;
+      line-height: 1.75;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
+
     .prepare-notice-box {
-      background: rgba(244, 63, 94, 0.12); border: 1px solid var(--red); border-radius: 6px; padding: 10px 12px; color: #fecdd3; font-size: 0.86rem;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid var(--red);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #fecdd3;
+      font-size: 0.86rem;
     }
 
     /* マニュアル常時閲覧カード */
     .integrated-manual-card {
-      background: #090d16; border: 2px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;
-    }
-    .integrated-manual-header {
-      font-weight: bold; font-size: 1rem; color: var(--accent);
-      display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none;
-    }
-    .integrated-manual-body {
-      font-size: 0.88rem; line-height: 1.65; color: var(--text); background: #1e293b; padding: 14px; border-radius: 6px; margin-top: 10px;
-    }
-    .manual-step-item {
-      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--border);
-    }
-    .manual-step-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
-    .manual-step-tag {
-      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; margin-bottom: 4px;
+      background: #090d16;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
     }
 
-    .modules-section { display: flex; flex-direction: column; gap: 12px; }
+    .integrated-manual-header {
+      font-weight: bold;
+      font-size: 1rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .integrated-manual-body {
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--text);
+      background: #1e293b;
+      padding: 14px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+
+    .manual-step-item {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .manual-step-item:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .manual-step-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .modules-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
     .otp-display-panel {
-      background: #090d16; border: 1px solid var(--yellow); border-radius: 8px; padding: 12px 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      background: #090d16;
+      border: 1px solid var(--yellow);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .otp-panel-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: bold; color: var(--yellow); flex-wrap: wrap; gap: 6px; }
-    .otp-items-container { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-    .otp-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+
+    .otp-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--yellow);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .otp-items-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .otp-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
     .otp-badge {
-      background: #1e293b; color: var(--yellow); border: 1px dashed var(--yellow);
-      padding: 3px 10px; border-radius: 4px; font-family: monospace; font-size: 1.1rem; font-weight: bold; letter-spacing: 1px;
+      background: #1e293b;
+      color: var(--yellow);
+      border: 1px dashed var(--yellow);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: bold;
+      letter-spacing: 1px;
     }
-    .otp-timer-box { font-size: 0.8rem; color: var(--text-muted); font-family: monospace; background: #1e293b; padding: 2px 8px; border-radius: 4px; }
+
+    .otp-timer-box {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: monospace;
+      background: #1e293b;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
 
     .pl3-info-banner {
-      background: #090d16; border: 1px solid var(--purple); border-radius: 8px; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;
+      background: #090d16;
+      border: 1px solid var(--purple);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
     }
 
     .pipeline-card {
-      background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      position: relative;
       transition: all 0.25s ease;
     }
-    .pipeline-card.completed { border-color: var(--green); background: rgba(34, 197, 94, 0.05); }
+
+    .pipeline-card.completed {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.05);
+    }
 
     .active-focus-card {
       border-color: var(--yellow) !important;
@@ -180,77 +539,295 @@
     }
 
     .card-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
-    .pipe-tag { font-size: 0.8rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
-    .pipe-A { background: rgba(56, 189, 248, 0.2); color: var(--accent); border: 1px solid var(--accent); }
-    .pipe-B { background: rgba(234, 179, 8, 0.2); color: var(--yellow); border: 1px solid var(--yellow); }
-    .pipe-C { background: rgba(192, 132, 252, 0.2); color: var(--purple); border: 1px solid var(--purple); }
+
+    .pipe-tag {
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .pipe-A {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .pipe-B {
+      background: rgba(234, 179, 8, 0.2);
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+    }
+
+    .pipe-C {
+      background: rgba(192, 132, 252, 0.2);
+      color: var(--purple);
+      border: 1px solid var(--purple);
+    }
 
     .lock-box {
-      background: #090d16; border: 1px solid var(--yellow); border-radius: 6px; padding: 18px 14px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+      background: #090d16;
+      border: 1px solid var(--yellow);
+      border-radius: 6px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
     }
+
     .lock-box input {
-      background: #1e293b; border: 1px solid var(--border); color: var(--text);
-      font-size: 1.1rem; width: 110px; text-align: center; padding: 6px; border-radius: 4px; font-family: monospace;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.1rem;
+      width: 110px;
+      text-align: center;
+      padding: 6px;
+      border-radius: 4px;
+      font-family: monospace;
     }
-    .unlock-btn { background: var(--yellow); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 
-    .step1-box { display: flex; gap: 14px; align-items: center; }
+    .unlock-btn {
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .step1-box {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
     .hover-sensor {
-      min-width: 84px; height: 84px; padding: 0 8px; background: #090d16; border: 2px dashed var(--border); border-radius: 8px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none;
+      min-width: 84px;
+      height: 84px;
+      padding: 0 8px;
+      background: #090d16;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
     }
-    .hover-sensor:hover, .hover-sensor:active { border-color: var(--accent); background: var(--accent-glow); }
-    .sensor-secret { display: none; text-align: center; }
-    .hover-sensor:hover .sensor-secret, .hover-sensor:active .sensor-secret { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .hover-sensor:hover .sensor-placeholder, .hover-sensor:active .sensor-placeholder { display: none; }
-    .secret-color { font-size: 0.78rem; font-weight: bold; margin-top: 4px; }
-    .secret-num { font-size: 1.6rem; font-family: monospace; font-weight: bold; color: var(--yellow); }
 
-    .step2-box { background: #090d16; padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem; overflow-x: auto; }
-    .matrix-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; margin-top: 6px; }
-    .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 6px 4px; min-width: 60px; }
-    .matrix-table th { background: #1e293b; color: var(--text-muted); font-size: 0.75rem; }
-    .matrix-table .corner-header { background: #0b1329; color: var(--accent); font-weight: bold; }
-    .matrix-table .row-header { background: #1e293b; text-align: center; }
-    .cell-col { font-size: 0.72rem; font-weight: bold; display: block; margin-top: 2px; }
+    .hover-sensor:hover,
+    .hover-sensor:active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .sensor-secret {
+      display: none;
+      text-align: center;
+    }
+
+    .hover-sensor:hover .sensor-secret,
+    .hover-sensor:active .sensor-secret {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hover-sensor:hover .sensor-placeholder,
+    .hover-sensor:active .sensor-placeholder {
+      display: none;
+    }
+
+    .secret-color {
+      font-size: 0.78rem;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .secret-num {
+      font-size: 1.6rem;
+      font-family: monospace;
+      font-weight: bold;
+      color: var(--yellow);
+    }
+
+    .step2-box {
+      background: #090d16;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      overflow-x: auto;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border: 1px solid var(--border);
+      padding: 6px 4px;
+      min-width: 60px;
+    }
+
+    .matrix-table th {
+      background: #1e293b;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .matrix-table .corner-header {
+      background: #0b1329;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .matrix-table .row-header {
+      background: #1e293b;
+      text-align: center;
+    }
+
+    .cell-col {
+      font-size: 0.72rem;
+      font-weight: bold;
+      display: block;
+      margin-top: 2px;
+    }
 
     /* SVG記号アイコンのスタイル */
-    .sym-svg { display: inline-block; vertical-align: middle; }
+    .sym-svg {
+      display: inline-block;
+      vertical-align: middle;
+    }
 
     .converter-box {
-      display: flex; flex-direction: column; gap: 8px; background: #090d16; padding: 12px; border-radius: 6px; border: 1px solid var(--yellow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #090d16;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--yellow);
     }
-    .converter-input-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .converter-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
     .converter-input {
-      background: #1e293b; border: 1px solid var(--border); color: var(--text); padding: 6px 10px;
-      font-size: 1.1rem; font-family: monospace; border-radius: 4px; width: 120px; text-align: center;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 1.1rem;
+      font-family: monospace;
+      border-radius: 4px;
+      width: 120px;
+      text-align: center;
     }
-    .convert-btn { background: var(--yellow); color: #000; border: none; padding: 6px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+
+    .convert-btn {
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      padding: 6px 14px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
     .key-result-badge {
-      font-family: monospace; font-size: 1.2rem; font-weight: bold; color: var(--accent);
-      background: #1e293b; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--accent); display: inline-block;
+      font-family: monospace;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--accent);
+      background: #1e293b;
+      padding: 4px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--accent);
+      display: inline-block;
     }
 
     .b3-rule-banner {
-      background: rgba(234, 179, 8, 0.1); border: 1px solid var(--yellow); border-radius: 6px; padding: 8px 10px;
-      font-size: 0.85rem; line-height: 1.5; margin-bottom: 8px;
+      background: rgba(234, 179, 8, 0.1);
+      border: 1px solid var(--yellow);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      margin-bottom: 8px;
     }
-    .b3-rule-banner b { color: var(--yellow); }
 
-    .step3-box { display: flex; flex-direction: column; gap: 10px; }
-    .selection-group { display: flex; flex-direction: column; gap: 6px; }
-    .selection-label { font-size: 0.8rem; font-weight: bold; color: var(--text); }
-    .selector-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    
-    .sym-btn {
-      width: 56px; height: 56px; background: #090d16; border: 2px solid var(--border);
-      color: var(--text); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: all 0.15s ease; padding: 0;
+    .b3-rule-banner b {
+      color: var(--yellow);
     }
-    .sym-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+
+    .step3-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .selection-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .selection-label {
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sym-btn {
+      width: 56px;
+      height: 56px;
+      background: #090d16;
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+
+    .sym-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
     .sym-btn.selected {
       border-color: var(--green) !important;
       background: rgba(34, 197, 94, 0.25) !important;
@@ -259,10 +836,21 @@
     }
 
     .color-btn {
-      padding: 8px 16px; font-size: 0.9rem; background: #090d16; border: 2px solid var(--border);
-      border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.15s ease;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      background: #090d16;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.15s ease;
     }
-    .color-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-2px); }
+
+    .color-btn:hover:not(:disabled) {
+      filter: brightness(1.2);
+      transform: translateY(-2px);
+    }
+
     .color-btn.selected {
       outline: 3px solid #fff !important;
       outline-offset: 2px;
@@ -271,37 +859,120 @@
     }
 
     .selected-status-bar {
-      background: #090d16; border: 1px dashed var(--accent); border-radius: 6px; padding: 8px 12px;
-      font-size: 0.85rem; color: var(--accent); display: flex; align-items: center; gap: 14px;
+      background: #090d16;
+      border: 1px dashed var(--accent);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    .numpad-container { display: flex; flex-direction: column; gap: 6px; width: 180px; }
+    .numpad-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 180px;
+    }
+
     .numpad-display {
-      background: #090d16; border: 1px solid var(--border); color: var(--yellow); font-family: monospace;
-      font-size: 1.3rem; text-align: center; padding: 6px; border-radius: 4px; height: 38px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--yellow);
+      font-family: monospace;
+      font-size: 1.3rem;
+      text-align: center;
+      padding: 6px;
+      border-radius: 4px;
+      height: 38px;
     }
-    .numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
     .numpad-btn {
-      background: #1e293b; border: 1px solid var(--border); color: var(--text);
-      padding: 10px 0; font-size: 1.15rem; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 0;
+      font-size: 1.15rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: monospace;
+      font-weight: bold;
     }
-    .numpad-btn:hover:not(:disabled) { background: var(--border); }
+
+    .numpad-btn:hover:not(:disabled) {
+      background: var(--border);
+    }
 
     .seq-box {
-      display: flex; flex-direction: column; gap: 10px; background: #090d16; padding: 12px; border-radius: 6px; border: 1px solid var(--purple);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #090d16;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--purple);
     }
-    .seq-target-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
-    .seq-buttons-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+    .seq-target-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .seq-buttons-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
     .seq-btn {
-      width: 52px; height: 52px; font-size: 1.3rem; font-family: monospace; font-weight: bold;
-      background: #1e293b; border: 2px solid var(--purple); color: #fff; border-radius: 8px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      width: 52px;
+      height: 52px;
+      font-size: 1.3rem;
+      font-family: monospace;
+      font-weight: bold;
+      background: #1e293b;
+      border: 2px solid var(--purple);
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .seq-btn:hover:not(:disabled) { background: rgba(192, 132, 252, 0.25); border-color: var(--accent); }
-    .seq-btn.pressed { background: rgba(34, 197, 94, 0.15); border-color: var(--green); color: var(--green); opacity: 0.6; cursor: default; }
+
+    .seq-btn:hover:not(:disabled) {
+      background: rgba(192, 132, 252, 0.25);
+      border-color: var(--accent);
+    }
+
+    .seq-btn.pressed {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+      opacity: 0.6;
+      cursor: default;
+    }
 
     .exec-btn {
-      background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; align-self: flex-start;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      align-self: flex-start;
     }
 
     .host-view-mode #modulesContainer input,
@@ -314,31 +985,67 @@
     }
 
     #hostFloatingConsole {
-      position: fixed; bottom: 12px; right: 12px; width: 460px; max-width: calc(100vw - 24px); z-index: 9999;
-      background: rgba(9, 13, 22, 0.94); border: 2px solid var(--accent); border-radius: 8px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none;
-    }
-    .console-header {
-      background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      width: 460px;
+      max-width: calc(100vw - 24px);
+      z-index: 9999;
+      background: rgba(9, 13, 22, 0.94);
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
     }
 
-    .survey-group { margin-bottom: 16px; text-align: left; }
-    .survey-group label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 0.9rem; color: var(--accent); }
-    .survey-group textarea, .survey-group input[type="text"] {
-      width: 100%; background: #090d16; border: 1px solid var(--border); color: var(--text); padding: 8px; border-radius: 4px; font-size: 0.85rem;
+    .console-header {
+      background: #1e293b;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .survey-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .survey-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .survey-group textarea,
+    .survey-group input[type="text"] {
+      width: 100%;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 0.85rem;
     }
   </style>
 </head>
+
 <body>
 
   <header>
     <div class="header-title" id="systemTitle">Task Puzzle</div>
     <div class="status-group">
-      <div>現在時刻: <span class="timer-badge"><span id="clockHour">--</span>:<span id="clockMin10">-</span><span id="clockMin1" class="timer-min1">-</span>:<span id="clockSec">--</span></span></div>
+      <div>現在時刻: <span class="timer-badge"><span id="clockHour">--</span>:<span id="clockMin10">-</span><span
+            id="clockMin1" class="timer-min1">-</span>:<span id="clockSec">--</span></span></div>
       <div>進捗: <span id="syncProgress" style="font-weight:bold; color:var(--accent);">0 / 3 完了</span></div>
       <div id="roleIndicator" style="font-weight:bold; color:var(--yellow);">接続中...</div>
-      <button id="btnEnableNotify" onclick="requestNotificationPermission()" style="font-size:0.75rem; padding:4px 8px; background:#1e293b; border:1px solid var(--border);">🔔 通知</button>
-      
+      <button id="btnEnableNotify" onclick="requestNotificationPermission()"
+        style="font-size:0.75rem; padding:4px 8px; background:#1e293b; border:1px solid var(--border);">🔔 通知</button>
+
       <div id="hostRoleSwitcher" style="display:none; margin-left:6px; align-items:center; gap:6px;">
         <span style="font-size:0.8rem; color:var(--text-muted);">視点:</span>
         <button class="role-btn active" id="host-view-PL1" onclick="hostChangeView('PL1')">PL1</button>
@@ -349,35 +1056,44 @@
   </header>
 
   <div id="view-game" class="view-container active" style="max-width:1100px;">
-    
+
     <div id="hostUrlBarArea" class="host-url-bar" style="display:none;">
-      <div style="font-weight:bold; font-size:0.9rem; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div
+        style="font-weight:bold; font-size:0.9rem; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <span>🔗 各PL専用URLの配布・コピー (ホストが画面を閉じてもPLは進行可能です):</span>
         <div style="display:flex; gap:6px;">
-          <button class="btn-warning" style="padding:2px 8px; font-size:0.75rem;" onclick="createNewRoom()">＋ 新規ルーム作成</button>
-          <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊 過去データ確認</button>
+          <button class="btn-warning" style="padding:2px 8px; font-size:0.75rem;" onclick="createNewRoom()">＋
+            新規ルーム作成</button>
+          <button class="btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="openDataHistoryModal()">📊
+            過去データ確認</button>
         </div>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--accent);">PL1用:</span>
         <input type="text" id="url-PL1" class="url-input-field" readonly onclick="this.select()">
-        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL1')">コピー</button>
-        <span id="host-status-pl1" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
+        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;"
+          onclick="copyRoleUrl('PL1')">コピー</button>
+        <span id="host-status-pl1"
+          style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--yellow);">PL2用:</span>
         <input type="text" id="url-PL2" class="url-input-field" readonly onclick="this.select()">
-        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL2')">コピー</button>
-        <span id="host-status-pl2" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
+        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;"
+          onclick="copyRoleUrl('PL2')">コピー</button>
+        <span id="host-status-pl2"
+          style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
 
       <div class="url-row">
         <span class="url-label" style="color:var(--purple);">PL3用:</span>
         <input type="text" id="url-PL3" class="url-input-field" readonly onclick="this.select()">
-        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;" onclick="copyRoleUrl('PL3')">コピー</button>
-        <span id="host-status-pl3" style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
+        <button class="btn-primary" style="padding:4px 10px; font-size:0.8rem;"
+          onclick="copyRoleUrl('PL3')">コピー</button>
+        <span id="host-status-pl3"
+          style="color:var(--text-muted); font-size:0.8rem; font-weight:bold; width:75px;">待機中</span>
       </div>
     </div>
 
@@ -403,7 +1119,8 @@
       <div class="chat-section" id="chatSection">
         <div class="chat-header">
           <span style="font-weight:bold; font-size:0.9rem;">チャット</span>
-          <button class="refresh-btn" id="chatRefreshBtn" onclick="triggerChatRefresh()">🔄 更新 <span id="chatUnreadCount" class="unread-badge">0</span></button>
+          <button class="refresh-btn" id="chatRefreshBtn" onclick="triggerChatRefresh()">🔄 更新 <span
+              id="chatUnreadCount" class="unread-badge">0</span></button>
         </div>
         <div class="rule-box">
           ・1〜40文字まで送信できます<br>
@@ -413,7 +1130,8 @@
         <div class="chat-log" id="chatLog"></div>
         <div class="chat-input-area">
           <div class="input-row">
-            <input type="text" id="chatInput" class="chat-input" placeholder="メッセージ (1~40字)" maxlength="40" oninput="handleChatInput(this.value)">
+            <input type="text" id="chatInput" class="chat-input" placeholder="メッセージ (1~40字)" maxlength="40"
+              oninput="handleChatInput(this.value)">
             <button id="sendBtn" class="send-btn" disabled onclick="sendMessage()">送信</button>
           </div>
           <div class="char-counter"><span id="charCount">0</span>/40文字</div>
@@ -433,7 +1151,8 @@
               <b style="color:var(--yellow);">【進行とマニュアルについて】</b><br>
               各プレイヤーで見ているモジュールや制限は違います。<br>
               モジュールや制限の解除方法は各マニュアルに表示されます。<br>
-              <span style="color:var(--text-muted); font-size:0.84rem;">※この段階ではマニュアルは表示されません。「準備完了」を押して全員が揃うとマニュアルとミッションが表示されます。</span>
+              <span
+                style="color:var(--text-muted); font-size:0.84rem;">※この段階ではマニュアルは表示されません。「準備完了」を押して全員が揃うとマニュアルとミッションが表示されます。</span>
             </div>
             <div class="prepare-notice-box">
               <b>【注意事項】</b><br>
@@ -461,12 +1180,14 @@
   <div id="view-result" class="view-container">
     <div class="panel" style="max-width:760px; margin:0 auto; padding:24px;">
       <h2 id="resultTitle" style="color:var(--accent); margin-bottom:8px; text-align:center;">タスク終了</h2>
-      <p id="resultDesc" style="color:var(--text-muted); margin-bottom:20px; text-align:center;">お疲れ様でした。プレイして思ったこと・感じたことを共有しましょう。</p>
+      <p id="resultDesc" style="color:var(--text-muted); margin-bottom:20px; text-align:center;">
+        お疲れ様でした。プレイして思ったこと・感じたことを共有しましょう。</p>
 
       <form id="reflectionForm" onsubmit="submitReflection(event)" style="margin-bottom:20px;">
         <div class="survey-group">
           <label>思ったこと・感じたこと</label>
-          <textarea name="reflection_text" rows="4" required placeholder="プレイしてみて思ったこと、感じたこと、本ゲーム外で話してしまった場合の状況などを自由に書いてください"></textarea>
+          <textarea name="reflection_text" rows="4" required
+            placeholder="プレイしてみて思ったこと、感じたこと、本ゲーム外で話してしまった場合の状況などを自由に書いてください"></textarea>
         </div>
 
         <div style="text-align:center; margin-top:16px;">
@@ -474,19 +1195,25 @@
         </div>
       </form>
 
-      <div id="postReflectionSection" style="display:none; margin-top:20px; border-top:1px solid var(--border); padding-top:20px;">
+      <div id="postReflectionSection"
+        style="display:none; margin-top:20px; border-top:1px solid var(--border); padding-top:20px;">
         <h3 style="color:var(--green); margin-bottom:14px; text-align:center;">💬 みんなの感想・共有</h3>
-        <div id="sharedReflectionsList" style="display:flex; flex-direction:column; gap:12px; margin-bottom:18px;"></div>
-        <div id="testplayUrlList" style="text-align:left; background:#090d16; padding:12px; border-radius:6px; font-size:0.85rem; margin-bottom:14px;"></div>
+        <div id="sharedReflectionsList" style="display:flex; flex-direction:column; gap:12px; margin-bottom:18px;">
+        </div>
+        <div id="testplayUrlList"
+          style="text-align:left; background:#090d16; padding:12px; border-radius:6px; font-size:0.85rem; margin-bottom:14px;">
+        </div>
         <div style="text-align:center;">
-          <button class="btn-primary" onclick="location.reload()">トップへ戻る</button>
+          <button class="btn-primary" onclick="goToTop()">トップへ戻る</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="historyModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; padding:20px; overflow-y:auto;">
-    <div style="max-width:850px; margin:20px auto; background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:20px;">
+  <div id="historyModal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; padding:20px; overflow-y:auto;">
+    <div
+      style="max-width:850px; margin:20px auto; background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:20px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="color:var(--accent);">📊 実験・セッション履歴データ</h3>
         <div>
@@ -507,7 +1234,9 @@
       </div>
     </div>
     <div id="consoleBodyArea" style="padding:8px;">
-      <div id="hostLogBox" style="background:#000; border:1px solid var(--border); color:#22c55e; font-family:monospace; height:200px; padding:8px; overflow-y:auto; font-size:0.75rem; line-height:1.45;"></div>
+      <div id="hostLogBox"
+        style="background:#000; border:1px solid var(--border); color:#22c55e; font-family:monospace; height:200px; padding:8px; overflow-y:auto; font-size:0.75rem; line-height:1.45;">
+      </div>
     </div>
   </div>
 
@@ -689,9 +1418,9 @@
     let pl2Unlocked = { "A-2": false, "B-3": false, "C-1": false };
 
     const roleAssignments = {
-      PL1: [ { line: 'A', step: 1 }, { line: 'B', step: 2 }, { line: 'C', step: 3 } ],
-      PL2: [ { line: 'A', step: 2 }, { line: 'B', step: 3 }, { line: 'C', step: 1 } ],
-      PL3: [ { line: 'A', step: 3 }, { line: 'B', step: 1 }, { line: 'C', step: 2 } ]
+      PL1: [{ line: 'A', step: 1 }, { line: 'B', step: 2 }, { line: 'C', step: 3 }],
+      PL2: [{ line: 'A', step: 2 }, { line: 'B', step: 3 }, { line: 'C', step: 1 }],
+      PL3: [{ line: 'A', step: 3 }, { line: 'B', step: 1 }, { line: 'C', step: 2 }]
     };
     let pl3ShuffledOrder = ["A", "B", "C"];
 
@@ -789,7 +1518,7 @@
     }
 
     function computeHourlyPasscodes(roomKey, now) {
-      const hourStr = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}-${now.getHours()}`;
+      const hourStr = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${now.getHours()}`;
       const baseSeedStr = `${roomKey}_${hourStr}`;
 
       function hashCode(str) {
@@ -812,7 +1541,7 @@
       const h = String(now.getHours()).padStart(2, '0');
       const m = String(now.getMinutes()).padStart(2, '0');
       const s = String(now.getSeconds()).padStart(2, '0');
-      
+
       const min10 = m.charAt(0);
       const min1 = m.charAt(1);
 
@@ -922,9 +1651,9 @@
           cTarget: 1
         },
         lineCButtons: {
-          PL1: allNums.slice(0, 4).sort((a,b) => a - b),
-          PL2: allNums.slice(4, 8).sort((a,b) => a - b),
-          PL3: allNums.slice(8, 12).sort((a,b) => a - b)
+          PL1: allNums.slice(0, 4).sort((a, b) => a - b),
+          PL2: allNums.slice(4, 8).sort((a, b) => a - b),
+          PL3: allNums.slice(8, 12).sort((a, b) => a - b)
         },
         pl2Unlocked: { "A-2": false, "B-3": false, "C-1": false },
         endReason: null
@@ -1506,7 +2235,7 @@
                 <div class="numpad-container">
                   <div class="numpad-display" id="numpadDisplay">${curDisplay}</div>
                   <div class="numpad-grid">
-                    ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="numpad-btn" onclick="pressNumpad('${n}')" ${line.step3.solved ? 'disabled' : ''}>${n}</button>`).join('')}
+                    ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="numpad-btn" onclick="pressNumpad('${n}')" ${line.step3.solved ? 'disabled' : ''}>${n}</button>`).join('')}
                     <button type="button" class="numpad-btn" style="color:var(--red);" onclick="clearNumpad()" ${line.step3.solved ? 'disabled' : ''}>C</button>
                     <button type="button" class="numpad-btn" onclick="pressNumpad('0')" ${line.step3.solved ? 'disabled' : ''}>0</button>
                     <button type="button" class="numpad-btn" style="color:var(--yellow);" onclick="backspaceNumpad()" ${line.step3.solved ? 'disabled' : ''}>⌫</button>
@@ -1754,9 +2483,9 @@
         currentTargetNumC = 1;
         const shuffled = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5);
         const newButtons = {
-          PL1: shuffled.slice(0, 4).sort((a,b) => a - b),
-          PL2: shuffled.slice(4, 8).sort((a,b) => a - b),
-          PL3: shuffled.slice(8, 12).sort((a,b) => a - b)
+          PL1: shuffled.slice(0, 4).sort((a, b) => a - b),
+          PL2: shuffled.slice(4, 8).sort((a, b) => a - b),
+          PL3: shuffled.slice(8, 12).sort((a, b) => a - b)
         };
         lineCButtonsByRole = newButtons;
         roomRef.update({
@@ -2047,7 +2776,7 @@
         if (idx >= 0) history[idx] = currentSessionData;
         else history.push(currentSessionData);
         localStorage.setItem('coop_game_history', JSON.stringify(history));
-      } catch(e) {}
+      } catch (e) { }
     }
 
     function openDataHistoryModal() {
@@ -2107,6 +2836,13 @@
         new Notification(`💬 [${sender}] からメッセージ`, { body: text });
       }
     }
+    function goToTop() {
+      try {
+        localStorage.removeItem('active_coop_room_id');
+      } catch (e) { }
+      window.location.href = `${window.location.origin}${window.location.pathname}`;
+    }
   </script>
 </body>
+
 </html>
