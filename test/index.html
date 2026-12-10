@@ -40,9 +40,16 @@
     button:hover:not(:disabled), a.btn-link:hover { filter: brightness(1.2); }
     button.btn-primary, a.btn-primary { background: var(--accent); color: #000; }
     button.btn-success, a.btn-success { background: var(--green); color: #000; }
-    button.btn-warning, a.btn-warning { background: var(--yellow); color: #000; }
-    button.btn-danger, a.btn-danger { background: var(--red); color: #fff; }
+    button.btn-warning { background: var(--yellow); color: #000; }
+    button.btn-danger { background: var(--red); color: #fff; }
     button:disabled { opacity: 0.35; cursor: not-allowed; filter: none !important; }
+
+    .role-btn {
+      background: #090d16; color: var(--text-muted); border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; font-size: 0.8rem;
+    }
+    .role-btn.active {
+      background: var(--accent); color: #000; border-color: var(--accent); font-weight: bold;
+    }
 
     .view-container { display: none; width: 100%; max-width: 1300px; margin: 0 auto; }
     .view-container.active { display: block; }
@@ -62,6 +69,18 @@
     .phase-banner {
       background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent); border-radius: 6px;
       padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .phase-banner.finished-banner {
+      background: rgba(34, 197, 94, 0.15); border-color: var(--green);
+    }
+
+    .finished-panel {
+      background: #090d16; border: 2px solid var(--green); border-radius: 8px; padding: 16px; margin-bottom: 12px;
+      display: none; flex-direction: column; gap: 14px;
+    }
+    .survey-cta-box {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid var(--accent); border-radius: 8px; padding: 12px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
     }
 
     .pl2-bar-container {
@@ -149,6 +168,16 @@
     }
     .prepare-notice-box {
       background: rgba(244, 63, 94, 0.12); border: 1px solid var(--red); border-radius: 6px; padding: 10px 12px; color: #fecdd3; font-size: 0.86rem; line-height: 1.65;
+    }
+
+    /* 解除フェイズ中の「目的・進行・注意事項」確認バー＆カード */
+    .defuse-info-bar {
+      background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .defuse-info-panel {
+      background: #090d16; border: 1px solid var(--accent); border-radius: 8px; padding: 14px;
+      display: none; flex-direction: column; gap: 10px; font-size: 0.86rem; line-height: 1.7;
     }
 
     /* マニュアル常時閲覧カード */
@@ -343,11 +372,6 @@
     .console-header {
       background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
     }
-
-    .survey-cta-box {
-      background: rgba(56, 189, 248, 0.12); border: 1px solid var(--accent); border-radius: 8px; padding: 14px 16px;
-      margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-    }
   </style>
 </head>
 <body>
@@ -359,12 +383,13 @@
       <div>進捗: <span id="syncProgress" style="font-weight:bold; color:var(--accent);">0 / 3 完了</span></div>
       <div id="roleIndicator" style="font-weight:bold; color:var(--yellow);">接続中...</div>
       <button id="btnEnableNotify" onclick="requestNotificationPermission()" style="font-size:0.75rem; padding:4px 8px; background:#1e293b; border:1px solid var(--border);">🔔 通知</button>
-      
-      <div id="hostRoleSwitcher" style="display:none; margin-left:6px; align-items:center; gap:6px;">
-        <span style="font-size:0.8rem; color:var(--text-muted);">視点:</span>
-        <button class="role-btn active" id="host-view-PL1" onclick="hostChangeView('PL1')">PL1</button>
-        <button class="role-btn" id="host-view-PL2" onclick="hostChangeView('PL2')">PL2</button>
-        <button class="role-btn" id="host-view-PL3" onclick="hostChangeView('PL3')">PL3</button>
+
+      <!-- 視点切替：ホスト時、またはゲーム終了後（他のPL画面を自由に閲覧可能）に表示 -->
+      <div id="roleSwitcherBar" style="display:none; margin-left:6px; align-items:center; gap:6px;">
+        <span style="font-size:0.8rem; color:var(--text-muted);">視点切替:</span>
+        <button class="role-btn active" id="view-PL1" onclick="changeViewingRole('PL1')">PL1</button>
+        <button class="role-btn" id="view-PL2" onclick="changeViewingRole('PL2')">PL2</button>
+        <button class="role-btn" id="view-PL3" onclick="changeViewingRole('PL3')">PL3</button>
       </div>
     </div>
   </header>
@@ -407,7 +432,24 @@
         <span style="font-weight:bold;" id="phaseTitle">【準備フェイズ】</span>
         <span id="phaseDesc" style="font-size:0.85rem; margin-left:8px;">目的・自分の制限・注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。</span>
       </div>
-      <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button id="btnReadyComplete" class="btn-success" onclick="clientSubmitReady()">準備完了</button>
+        <button id="btnGoTopFromBanner" class="btn-primary" style="display:none;" onclick="goToTop()">トップへ戻る</button>
+      </div>
+    </div>
+
+    <!-- ゲーム終了時に表示される「事後アンケート案内」パネル（解除成功時のPL画面上に表示） -->
+    <div id="finishedSurveyPanel" class="finished-panel">
+      <div style="font-weight:bold; font-size:1rem; color:var(--green);" id="finishedHeadline">🎉 全ミッション解除成功！お疲れ様でした</div>
+      <div class="survey-cta-box">
+        <div>
+          <div style="font-weight:bold; color:var(--accent); font-size:0.95rem;">📝 事後アンケートのご回答のお願い</div>
+          <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
+            上の「視点切替」から他のPLの画面やマニュアルも見られます。チャットで感想戦を行いつつ、事後アンケートにご回答ください。
+          </div>
+        </div>
+        <a href="https://forms.gle/wf6pQbb3BgT5LNsNA" target="_blank" rel="noopener noreferrer" class="btn-link btn-success" style="padding:10px 18px; font-size:0.9rem;">事後アンケートを開く ↗</a>
+      </div>
     </div>
 
     <div class="pl2-bar-container" id="pl2BarContainer">
@@ -423,12 +465,12 @@
     <div class="main-grid" id="gameMainGrid">
       <div class="chat-section" id="chatSection">
         <div class="chat-header">
-          <span style="font-weight:bold; font-size:0.9rem;">チャット</span>
+          <span style="font-weight:bold; font-size:0.9rem;" id="chatHeaderTitle">チャット</span>
           <button class="refresh-btn" id="chatRefreshBtn" onclick="triggerChatRefresh()">🔄 更新 <span id="chatUnreadCount" class="unread-badge">0</span></button>
         </div>
-        <div class="rule-box">
+        <div class="rule-box" id="chatRuleBox">
           ・1〜40文字まで送信できます<br>
-          ・<b>【🔄 更新】を押すと新しいメッセージを受信します</b><br>
+          <span id="chatRefreshRuleLine">・<b>【🔄 更新】を押すと新しいメッセージを受信します</b><br></span>
           <span id="chatRuleLineText" style="color:var(--green);">※準備完了前でもチャットを利用できます</span>
         </div>
         <div class="chat-log" id="chatLog"></div>
@@ -437,7 +479,7 @@
             <input type="text" id="chatInput" class="chat-input" placeholder="メッセージ (1~40字)" maxlength="40" oninput="handleChatInput(this.value)">
             <button id="sendBtn" class="send-btn" disabled onclick="sendMessage()">送信</button>
           </div>
-          <div class="char-counter"><span id="charCount">0</span>/40文字</div>
+          <div class="char-counter"><span id="charCount">0</span>/<span id="charMaxLimit">40</span>文字</div>
         </div>
       </div>
 
@@ -501,6 +543,29 @@
           </div>
         </div>
 
+        <!-- 解除フェイズ以降：目的・進行・注意事項の確認バー＋パネル -->
+        <div id="defuseInfoSection" style="display:none; flex-direction:column; gap:8px;">
+          <div class="defuse-info-bar">
+            <span style="font-size:0.85rem; color:var(--text-muted);">📌 <b>目的・進行・注意事項</b>はいつでも確認できます</span>
+            <button type="button" onclick="toggleDefuseInfoPanel()" id="btnToggleDefuseInfo">📋 目的・進行・注意事項を見る</button>
+          </div>
+          <div id="defuseInfoPanel" class="defuse-info-panel">
+            <div>
+              <b style="color:var(--accent);">【目的】</b><br>
+              3つのミッションがあり、それぞれ3つのモジュールを介することでミッションをクリアすることができます。
+            </div>
+            <div>
+              <b style="color:var(--yellow);">【進行とマニュアルについて】</b><br>
+              各プレイヤーで見ているモジュールや制限は違います。<br>
+              モジュールや制限の解除方法は各マニュアルに表示されます。
+            </div>
+            <div class="prepare-notice-box">
+              <b>【注意事項】</b><br>
+              共通の制限としてPL間のコミュニケーションを本ゲーム以外で行うことを禁止いたします。(もし話してしまった場合事後アンケートの感想欄に詳細を記載してください。)
+            </div>
+          </div>
+        </div>
+
         <!-- 解除フェイズ以降：マニュアル常時表示＋ミッション操作 -->
         <div id="activePlayContainer" style="display:none; flex-direction:column; gap:12px;">
           <div id="manualContainer">
@@ -513,43 +578,6 @@
           </div>
           <div id="modulesContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ゲーム終了画面：更新ボタンなしの通常リアルタイムチャット（感想戦）＋事後アンケートリンク -->
-  <div id="view-result" class="view-container">
-    <div class="panel" style="max-width:760px; margin:0 auto; padding:24px;">
-      <h2 id="resultTitle" style="color:var(--accent); margin-bottom:8px; text-align:center;">タスク終了</h2>
-      <p id="resultDesc" style="color:var(--text-muted); margin-bottom:18px; text-align:center;">お疲れ様でした。以下のチャットで感想戦を行い、事後アンケートにご回答ください。</p>
-
-      <div class="survey-cta-box">
-        <div>
-          <div style="font-weight:bold; color:var(--accent); font-size:0.95rem;">📝 事後アンケートのご回答のお願い</div>
-          <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">プレイ終了後、こちらのGoogleフォームからアンケートにご回答ください。</div>
-        </div>
-        <a href="https://forms.gle/wf6pQbb3BgT5LNsNA" target="_blank" rel="noopener noreferrer" class="btn-link btn-success" style="padding:10px 18px; font-size:0.9rem;">事後アンケートを開く ↗</a>
-      </div>
-
-      <!-- 更新ボタンなし・制限なしのリアルタイム感想戦チャット -->
-      <div class="chat-section" style="margin-bottom:18px;">
-        <div class="chat-header">
-          <span style="font-weight:bold; font-size:0.95rem; color:var(--green);">💬 感想戦チャット（リアルタイム表示・更新ボタンなし）</span>
-        </div>
-        <div class="chat-log" id="postGameChatLog" style="height:320px;"></div>
-        <div class="chat-input-area">
-          <div class="input-row">
-            <input type="text" id="postGameChatInput" class="chat-input" placeholder="感想や気づいたことを自由に送信..." maxlength="100" oninput="checkPostGameChatInput()">
-            <button id="postGameSendBtn" class="send-btn" disabled onclick="sendPostGameMessage()">送信</button>
-          </div>
-          <div class="char-counter"><span id="postGameCharCount">0</span>/100文字</div>
-        </div>
-      </div>
-
-      <div id="testplayUrlList" style="display:none; text-align:left; background:#090d16; padding:12px; border-radius:6px; font-size:0.85rem; margin-bottom:14px;"></div>
-
-      <div style="text-align:center;">
-        <button class="btn-primary" onclick="goToTop()">トップへ戻る</button>
       </div>
     </div>
   </div>
@@ -672,13 +700,14 @@
     // ゲーム状態変数
     // =========================================================================
     let myRole = null;
-    let hostViewingRole = 'PL1';
+    let viewingRole = 'PL1';
     let roomId = null;
     let roomRef = null;
 
     let currentPhase = 'PREPARE';
     let readyStatus = { PL1: false, PL2: false, PL3: false };
     let manualCollapsed = false;
+    let defuseInfoOpen = false;
 
     let pl3CooldownTimer = null;
     let pl3CooldownRemaining = 0;
@@ -791,7 +820,6 @@
     };
     let pl3ShuffledOrder = ["A", "B", "C"];
 
-    // わかりやすい日常語＋ダミー例示入りのマニュアル
     const integratedLineManuals = {
       "A": {
         lineName: "ミッションA：マークと色の変換ルール",
@@ -940,7 +968,7 @@
       const target = document.getElementById(viewId);
       if (target) {
         target.classList.add('active');
-        if (viewId === 'view-game' && myRole === 'HOST') {
+        if (viewId === 'view-game' && myRole === 'HOST' && currentPhase !== 'FINISHED') {
           target.classList.add('host-view-mode');
         } else {
           target.classList.remove('host-view-mode');
@@ -967,12 +995,13 @@
 
       if (!roleParam) {
         myRole = 'HOST';
+        viewingRole = 'PL1';
         roomId = roomParam || localStorage.getItem('active_coop_room_id') || ("room_" + Math.random().toString(36).substring(2, 10));
         localStorage.setItem('active_coop_room_id', roomId);
 
         document.getElementById('roleIndicator').textContent = "ホスト管理者";
         document.getElementById('roleIndicator').style.color = "var(--accent)";
-        document.getElementById('hostRoleSwitcher').style.display = 'flex';
+        document.getElementById('roleSwitcherBar').style.display = 'flex';
         document.getElementById('hostFloatingConsole').style.display = 'block';
         document.getElementById('hostUrlBarArea').style.display = 'flex';
 
@@ -982,6 +1011,7 @@
       } else {
         roomId = roomParam || "default_room";
         myRole = ['PL1', 'PL2', 'PL3'].includes(roleParam) ? roleParam : 'PL1';
+        viewingRole = myRole;
 
         document.getElementById('roleIndicator').textContent = myRole;
         document.getElementById('roleIndicator').style.color = "var(--accent)";
@@ -1117,8 +1147,8 @@
 
         if (data.clientStates && myRole === 'HOST') {
           plClientStates = data.clientStates;
-          if (plClientStates[hostViewingRole]) {
-            applyPlStateToHostScreen(hostViewingRole, plClientStates[hostViewingRole]);
+          if (plClientStates[viewingRole]) {
+            applyPlStateToHostScreen(viewingRole, plClientStates[viewingRole]);
           }
         }
 
@@ -1165,21 +1195,17 @@
         masterMessages.push(msgObj);
         currentSessionData.chatLog.push(msgObj);
 
-        if (myRole === 'HOST' || currentPhase === 'FINISHED') {
-          if (myRole === 'HOST') {
-            hostLog(`【チャット】[${msgObj.sender}] "${msgObj.text}"`, 'chat');
-          }
+        if (myRole === 'HOST') {
+          hostLog(`【チャット】[${msgObj.sender}] "${msgObj.text}"`, 'chat');
+        }
+
+        // 終了フェイズ中は更新ボタンなしでリアルタイム表示
+        if (currentPhase === 'FINISHED' || myRole === 'HOST' || msgObj.sender === myRole || !initialChatLoaded) {
           displayedMessageIds.add(msgId);
           renderChatLog();
-          renderPostGameChatLog();
         } else {
-          if (msgObj.sender === myRole || !initialChatLoaded) {
-            displayedMessageIds.add(msgId);
-            renderChatLog();
-          } else {
-            updateUnreadBadges();
-            sendBrowserNotification(msgObj.sender, msgObj.text);
-          }
+          updateUnreadBadges();
+          sendBrowserNotification(msgObj.sender, msgObj.text);
         }
       });
 
@@ -1187,7 +1213,6 @@
         initialChatLoaded = true;
         masterMessages.forEach(m => displayedMessageIds.add(m.id));
         renderChatLog();
-        renderPostGameChatLog();
       });
 
       if (myRole === 'HOST') {
@@ -1251,36 +1276,101 @@
     }
 
     function applyPhaseUI() {
+      const banner = document.getElementById('phaseBanner');
       const bannerTitle = document.getElementById('phaseTitle');
       const bannerDesc = document.getElementById('phaseDesc');
       const readyBtn = document.getElementById('btnReadyComplete');
+      const goTopBtn = document.getElementById('btnGoTopFromBanner');
+      const finishedPanel = document.getElementById('finishedSurveyPanel');
       const chatIn = document.getElementById('chatInput');
       const ruleText = document.getElementById('chatRuleLineText');
       const prepareGuide = document.getElementById('prepareGuideContainer');
+      const defuseInfoSection = document.getElementById('defuseInfoSection');
       const playArea = document.getElementById('activePlayContainer');
+      const switcherBar = document.getElementById('roleSwitcherBar');
+      const refreshBtn = document.getElementById('chatRefreshBtn');
+      const refreshRuleLine = document.getElementById('chatRefreshRuleLine');
+      const chatHeaderTitle = document.getElementById('chatHeaderTitle');
+
+      banner.classList.remove('finished-banner');
 
       if (currentPhase === 'PREPARE') {
         bannerTitle.textContent = "【準備フェイズ】";
         bannerDesc.textContent = "目的・自分の制限・注意事項を確認し、チャットで連絡を取りながら準備完了を押してください。";
         readyBtn.style.display = (myRole === 'HOST') ? "none" : "inline-block";
-        chatIn.disabled = (myRole === 'HOST');
-        chatIn.placeholder = "メッセージ (1~40字)";
-        checkInput();
+        goTopBtn.style.display = "none";
+        finishedPanel.style.display = "none";
+        defuseInfoSection.style.display = "none";
         prepareGuide.style.display = "block";
         playArea.style.display = "none";
-        if (ruleText) ruleText.style.display = "inline";
+        switcherBar.style.display = (myRole === 'HOST') ? "flex" : "none";
+        refreshBtn.style.display = "inline-block";
+        refreshRuleLine.style.display = "inline";
+        chatHeaderTitle.textContent = "チャット";
+        if (ruleText) {
+          ruleText.textContent = "※準備完了前でもチャットを利用できます";
+          ruleText.style.display = "inline";
+        }
+        chatIn.disabled = (myRole === 'HOST');
+        chatIn.maxLength = 40;
+        document.getElementById('charMaxLimit').textContent = "40";
+        checkInput();
       } else if (currentPhase === 'DEFUSE') {
         const parityText = (bParityTarget === "even") ? "偶数" : "奇数";
         bannerTitle.textContent = "【解除フェイズ 進行中】";
         bannerDesc.textContent = `マニュアルは上部からいつでも確認できます。(ミッションB条件: 分の1桁目が『${parityText}』)`;
         readyBtn.style.display = "none";
-        chatIn.disabled = (myRole === 'HOST');
-        chatIn.placeholder = "メッセージ (1~40字)";
-        checkInput();
+        goTopBtn.style.display = "none";
+        finishedPanel.style.display = "none";
+        defuseInfoSection.style.display = "flex";
         prepareGuide.style.display = "none";
         playArea.style.display = "flex";
+        switcherBar.style.display = (myRole === 'HOST') ? "flex" : "none";
+        refreshBtn.style.display = "inline-block";
+        refreshRuleLine.style.display = "inline";
+        chatHeaderTitle.textContent = "チャット";
         if (ruleText) ruleText.style.display = "none";
+        chatIn.disabled = (myRole === 'HOST');
+        chatIn.maxLength = 40;
+        document.getElementById('charMaxLimit').textContent = "40";
+        checkInput();
+      } else if (currentPhase === 'FINISHED') {
+        banner.classList.add('finished-banner');
+        bannerTitle.textContent = "【ゲーム終了・感想戦】";
+        bannerDesc.textContent = "解除成功時の画面をベースに、他のPL視点の切替・感想戦チャット・事後アンケートを行えます。";
+        readyBtn.style.display = "none";
+        goTopBtn.style.display = "inline-block";
+        finishedPanel.style.display = "flex";
+        defuseInfoSection.style.display = "flex";
+        prepareGuide.style.display = "none";
+        playArea.style.display = "flex";
+        switcherBar.style.display = "flex";
+
+        // 終了後は更新ボタンをなくし、リアルタイムチャットとして機能させる
+        refreshBtn.style.display = "none";
+        refreshRuleLine.style.display = "none";
+        chatHeaderTitle.textContent = "感想戦チャット（リアルタイム表示）";
+        if (ruleText) {
+          ruleText.textContent = "※更新ボタンなしでリアルタイム送受信できます";
+          ruleText.style.color = "var(--green)";
+          ruleText.style.display = "inline";
+        }
+        chatIn.disabled = false;
+        chatIn.maxLength = 100;
+        chatIn.placeholder = "感想や気づいたことを送信...";
+        document.getElementById('charMaxLimit').textContent = "100";
+        masterMessages.forEach(m => displayedMessageIds.add(m.id));
+        renderChatLog();
+        checkInput();
       }
+    }
+
+    function toggleDefuseInfoPanel() {
+      defuseInfoOpen = !defuseInfoOpen;
+      const panel = document.getElementById('defuseInfoPanel');
+      const btn = document.getElementById('btnToggleDefuseInfo');
+      if (panel) panel.style.display = defuseInfoOpen ? "flex" : "none";
+      if (btn) btn.textContent = defuseInfoOpen ? "▲ 目的・進行・注意事項を閉じる" : "📋 目的・進行・注意事項を見る";
     }
 
     // =========================================================================
@@ -1327,10 +1417,29 @@
     }
 
     // =========================================================================
-    // レイアウト・タブ切り替え
+    // レイアウト・視点切替・タブ切り替え
     // =========================================================================
     function getActiveViewRole() {
-      return (myRole === 'HOST') ? hostViewingRole : myRole;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') {
+        return viewingRole || 'PL1';
+      }
+      return myRole;
+    }
+
+    function changeViewingRole(role) {
+      viewingRole = role;
+      document.querySelectorAll('#roleSwitcherBar .role-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `view-${role}`);
+      });
+      applyLayoutByRole();
+      renderRoleConstraints();
+      renderManuals();
+      renderOtpPanel();
+      renderModules();
+
+      if (myRole === 'HOST' && plClientStates[role]) {
+        applyPlStateToHostScreen(role, plClientStates[role]);
+      }
     }
 
     function applyLayoutByRole() {
@@ -1341,14 +1450,14 @@
       const mainGrid = document.getElementById('gameMainGrid');
       const pl3Banner = document.getElementById('pl3Banner');
 
-      if (activeRole === "PL2") {
+      if (activeRole === "PL2" && currentPhase !== 'FINISHED') {
         pl2Bar.style.display = "flex";
         pl3Banner.style.display = "none";
         mainGrid.className = "single-view";
         switchPl2Tab(pl2ActiveTab);
       } else if (activeRole === "PL3") {
         pl2Bar.style.display = "none";
-        pl3Banner.style.display = (myRole === 'HOST' || currentPhase === 'PREPARE') ? "none" : "flex";
+        pl3Banner.style.display = (myRole === 'HOST' || currentPhase !== 'DEFUSE') ? "none" : "flex";
         mainGrid.className = "main-grid";
         modulesSection.style.display = "flex";
         chatSection.style.display = "flex";
@@ -1395,7 +1504,7 @@
         document.getElementById('charCount').textContent = (state.chatInput || "").length;
       }
       if (role === 'PL2') {
-        if (state.activeTab && state.activeTab !== pl2ActiveTab) {
+        if (state.activeTab && state.activeTab !== pl2ActiveTab && currentPhase !== 'FINISHED') {
           switchPl2Tab(state.activeTab);
         }
         if (state.numpad !== undefined) {
@@ -1411,21 +1520,6 @@
         if (b2Badge) b2Badge.textContent = state.b2Key || "---";
       }
       renderModules();
-    }
-
-    function hostChangeView(role) {
-      hostViewingRole = role;
-      document.querySelectorAll('#hostRoleSwitcher .role-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.id === `host-view-${role}`);
-      });
-      applyLayoutByRole();
-      renderRoleConstraints();
-      renderManuals();
-      renderModules();
-
-      if (plClientStates[role]) {
-        applyPlStateToHostScreen(role, plClientStates[role]);
-      }
     }
 
     // =========================================================================
@@ -1489,10 +1583,12 @@
         const progStr = `${Math.min(solvedCount + 1, 3)} / 3 ${pl3ActiveLine ? '表示中' : '全完了'}`;
         if (pEl) pEl.textContent = progStr;
 
-        if (myRole === "PL3" && pl3ActiveLine) {
+        if (currentPhase !== 'FINISHED' && myRole === "PL3" && pl3ActiveLine) {
           myTasks = myTasks.filter(t => t.line === pl3ActiveLine);
         }
       }
+
+      const isReadOnlyView = (myRole === 'HOST' || currentPhase === 'FINISHED');
 
       myTasks.forEach(task => {
         const lineKey = task.line;
@@ -1501,14 +1597,14 @@
         const moduleId = `${lineKey}-${stepNum}`;
         const isCompleted = (lineKey === 'C' ? lineCSolved : line.step3.solved);
 
-        const isPl2LockedForPlayer = (activeRole === "PL2" && !pl2Unlocked[moduleId] && myRole !== 'HOST');
+        const isPl2LockedForPlayer = (activeRole === "PL2" && !pl2Unlocked[moduleId] && !isReadOnlyView);
         const isPl2Module = (activeRole === "PL2");
 
         const isPl3ActiveCard = (activeRole === "PL3" && lineKey === pl3ActiveLine && !isCompleted);
-        const isActiveTask = !isCompleted && !isPl2LockedForPlayer;
+        const isActiveTask = !isCompleted && !isPl2LockedForPlayer && !isReadOnlyView;
 
         const card = document.createElement('div');
-        const shouldGlow = (activeRole === "PL3") ? isPl3ActiveCard : isActiveTask;
+        const shouldGlow = !isReadOnlyView && ((activeRole === "PL3") ? isPl3ActiveCard : isActiveTask);
         card.className = `pipeline-card ${isCompleted ? 'completed' : ''} ${shouldGlow ? 'active-focus-card' : ''}`;
 
         let statusBadgeText = isCompleted ? '● 解除済み' : '○ 操作可能';
@@ -1519,10 +1615,10 @@
             statusBadgeText = '● 解除完了';
             statusBadgeColor = 'var(--green)';
           } else if (pl2Unlocked[moduleId]) {
-            statusBadgeText = '🔓 PL2解除済 (作業中)';
+            statusBadgeText = '🔓 PL2解除済';
             statusBadgeColor = 'var(--yellow)';
           } else {
-            statusBadgeText = '🔒 PL2未解除 (ロック中)';
+            statusBadgeText = '🔒 PL2未解除';
             statusBadgeColor = 'var(--red)';
           }
         }
@@ -1563,7 +1659,7 @@
           const buttonsHtml = myButtons.map(num => {
             const isPressed = (num < currentTargetNumC);
             return `
-              <button class="seq-btn ${isPressed ? 'pressed' : ''}" onclick="pressSeqBtn(${num})" ${isPressed || lineCSolved ? 'disabled' : ''}>
+              <button class="seq-btn ${isPressed ? 'pressed' : ''}" onclick="pressSeqBtn(${num})" ${isPressed || lineCSolved || isReadOnlyView ? 'disabled' : ''}>
                 ${num}
               </button>
             `;
@@ -1593,8 +1689,8 @@
             stepContent = `
               <div class="converter-box">
                 <div class="converter-input-row">
-                  <input type="text" id="b2Input" class="converter-input" placeholder="数字" maxlength="4" value="${b2InputVal}" oninput="handleB2Input(this.value)">
-                  <button class="convert-btn" onclick="executeB2Convert()">パスワードを出す</button>
+                  <input type="text" id="b2Input" class="converter-input" placeholder="数字" maxlength="4" value="${b2InputVal}" oninput="handleB2Input(this.value)" ${isReadOnlyView ? 'disabled' : ''}>
+                  <button class="convert-btn" onclick="executeB2Convert()" ${isReadOnlyView ? 'disabled' : ''}>パスワードを出す</button>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
                   <span style="font-size:0.85rem; color:var(--text-muted);">出たパスワード:</span>
@@ -1615,14 +1711,14 @@
                 <div class="numpad-container">
                   <div class="numpad-display" id="numpadDisplay">${curDisplay}</div>
                   <div class="numpad-grid">
-                    ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="numpad-btn" onclick="pressNumpad('${n}')" ${line.step3.solved ? 'disabled' : ''}>${n}</button>`).join('')}
-                    <button type="button" class="numpad-btn" style="color:var(--red);" onclick="clearNumpad()" ${line.step3.solved ? 'disabled' : ''}>C</button>
-                    <button type="button" class="numpad-btn" onclick="pressNumpad('0')" ${line.step3.solved ? 'disabled' : ''}>0</button>
-                    <button type="button" class="numpad-btn" style="color:var(--yellow);" onclick="backspaceNumpad()" ${line.step3.solved ? 'disabled' : ''}>⌫</button>
+                    ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="numpad-btn" onclick="pressNumpad('${n}')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>${n}</button>`).join('')}
+                    <button type="button" class="numpad-btn" style="color:var(--red);" onclick="clearNumpad()" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>C</button>
+                    <button type="button" class="numpad-btn" onclick="pressNumpad('0')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>0</button>
+                    <button type="button" class="numpad-btn" style="color:var(--yellow);" onclick="backspaceNumpad()" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>⌫</button>
                   </div>
                 </div>
                 <div>
-                  <button class="exec-btn" onclick="submitNumericPipeline('B')" ${line.step3.solved ? 'disabled' : ''}>決定</button>
+                  <button class="exec-btn" onclick="submitNumericPipeline('B')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>決定</button>
                   <div id="result-B" style="font-size:0.85rem; margin-top:4px;"></div>
                 </div>
               </div>
@@ -1682,17 +1778,17 @@
                 <div class="selection-group">
                   <div class="selection-label">① 記号を選ぶ:</div>
                   <div class="selector-row">
-                    ${line.step3.optionsSym.map(s => `<button type="button" class="sym-btn ${curSym === s ? 'selected' : ''}" onclick="selectSym('${lineKey}', '${s}')" ${line.step3.solved ? 'disabled' : ''}>${renderSymbolImg(s, "#f8fafc", 30)}</button>`).join('')}
+                    ${line.step3.optionsSym.map(s => `<button type="button" class="sym-btn ${curSym === s ? 'selected' : ''}" onclick="selectSym('${lineKey}', '${s}')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>${renderSymbolImg(s, "#f8fafc", 30)}</button>`).join('')}
                   </div>
                 </div>
                 <div class="selection-group">
                   <div class="selection-label">② 色を選ぶ:</div>
                   <div class="selector-row">
-                    ${line.step3.optionsCol.map(c => `<button type="button" class="color-btn ${curCol === c.name ? 'selected' : ''}" style="color:${c.hex}; border-color:${c.hex};${curCol === c.name ? `background:${c.hex}; color:#000;` : ''}" onclick="selectCol('${lineKey}', '${c.name}')" ${line.step3.solved ? 'disabled' : ''}>${c.name}</button>`).join('')}
+                    ${line.step3.optionsCol.map(c => `<button type="button" class="color-btn ${curCol === c.name ? 'selected' : ''}" style="color:${c.hex}; border-color:${c.hex};${curCol === c.name ? `background:${c.hex}; color:#000;` : ''}" onclick="selectCol('${lineKey}', '${c.name}')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>${c.name}</button>`).join('')}
                   </div>
                 </div>
                 <div style="margin-top:6px;">
-                  <button class="exec-btn" onclick="submitSymbolPipeline('${lineKey}')" ${line.step3.solved ? 'disabled' : ''}>決定</button>
+                  <button class="exec-btn" onclick="submitSymbolPipeline('${lineKey}')" ${line.step3.solved || isReadOnlyView ? 'disabled' : ''}>決定</button>
                   <span id="result-${lineKey}" style="font-size:0.85rem; margin-left:8px;"></span>
                 </div>
               </div>
@@ -1709,7 +1805,7 @@
     // ミッション操作アクション（Firebase DB更新）
     // =========================================================================
     function tryUnlock(btnEl, moduleId) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       const box = btnEl.closest('.lock-box');
       const input = box.querySelector('.unlock-pass-field');
       const err = box.querySelector('.unlock-err-msg');
@@ -1733,7 +1829,7 @@
     }
 
     function executeB2Convert() {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       const input = document.getElementById('b2Input');
       b2InputVal = input ? input.value.trim() : "";
       const now = new Date();
@@ -1763,20 +1859,20 @@
     }
 
     function selectSym(lineKey, sym) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       selectedInputs[lineKey].sym = sym;
       renderModules();
       syncMyStateToHost({ curSym: sym });
     }
     function selectCol(lineKey, colName) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       selectedInputs[lineKey].col = colName;
       renderModules();
       syncMyStateToHost({ curCol: colName });
     }
 
     function submitSymbolPipeline(lineKey) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       const line = pipelineData[lineKey];
       const cur = selectedInputs[lineKey];
       const resSpan = document.getElementById(`result-${lineKey}`);
@@ -1798,7 +1894,7 @@
     }
 
     function pressNumpad(num) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       if (numpadInputB.length < 3) {
         numpadInputB += num;
         const disp = document.getElementById('numpadDisplay');
@@ -1807,14 +1903,14 @@
       }
     }
     function clearNumpad() {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       numpadInputB = "";
       const disp = document.getElementById('numpadDisplay');
       if (disp) disp.textContent = "---";
       syncMyStateToHost({ numpad: "" });
     }
     function backspaceNumpad() {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       numpadInputB = numpadInputB.slice(0, -1);
       const disp = document.getElementById('numpadDisplay');
       if (disp) disp.textContent = numpadInputB || "---";
@@ -1822,7 +1918,7 @@
     }
 
     function submitNumericPipeline(lineKey) {
-      if (myRole === 'HOST') return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED') return;
       const line = pipelineData[lineKey];
       const resSpan = document.getElementById(`result-${lineKey}`);
       if (numpadInputB.length !== 3) {
@@ -1842,7 +1938,7 @@
     }
 
     function pressSeqBtn(num) {
-      if (myRole === 'HOST' || lineCSolved) return;
+      if (myRole === 'HOST' || currentPhase === 'FINISHED' || lineCSolved) return;
       if (num === currentTargetNumC) {
         const pressed = currentTargetNumC;
         const nextTarget = currentTargetNumC + 1;
@@ -1886,11 +1982,13 @@
     }
 
     // =========================================================================
-    // チャット処理（プレイ中：手動更新型）
+    // チャット処理（プレイ中は手動更新型、終了後は更新ボタンなしのリアルタイム）
     // =========================================================================
     function handleChatInput(val) {
       checkInput();
-      syncMyStateToHost({ chatInput: val });
+      if (currentPhase !== 'FINISHED') {
+        syncMyStateToHost({ chatInput: val });
+      }
     }
 
     function checkInput() {
@@ -1898,8 +1996,10 @@
       const sendBtn = document.getElementById('sendBtn');
       const counter = document.getElementById('charCount');
       if (!input || !sendBtn || !counter) return;
+      const maxLen = (currentPhase === 'FINISHED') ? 100 : 40;
       counter.textContent = input.value.length;
-      sendBtn.disabled = (myRole === 'HOST' || input.value.length === 0 || input.value.length > 40);
+      const canSend = (currentPhase === 'FINISHED') ? true : (myRole !== 'HOST');
+      sendBtn.disabled = (!canSend || input.value.trim().length === 0 || input.value.length > maxLen);
     }
 
     function renderChatLog() {
@@ -1908,7 +2008,7 @@
       log.innerHTML = "";
 
       masterMessages.forEach(m => {
-        if (!displayedMessageIds.has(m.id)) return;
+        if (currentPhase !== 'FINISHED' && !displayedMessageIds.has(m.id)) return;
         const div = document.createElement('div');
         div.className = `chat-msg ${m.isSystem ? 'system' : (m.sender === myRole ? 'mine' : '')}`;
         div.textContent = m.isSystem ? m.text : `${m.sender}: ${m.text}`;
@@ -1918,6 +2018,7 @@
     }
 
     function updateUnreadBadges() {
+      if (currentPhase === 'FINISHED') return;
       const unreadCount = masterMessages.filter(m => !displayedMessageIds.has(m.id)).length;
       const b = document.getElementById('chatUnreadCount');
       if (unreadCount > 0) {
@@ -1963,43 +2064,13 @@
     }
 
     function sendMessage() {
-      if (myRole === 'HOST' || !roomRef) return;
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text || text.length > 40) return;
-
-      const newMsgRef = roomRef.child('messages').push();
-      displayedMessageIds.add(newMsgRef.key);
-
-      newMsgRef.set({
-        sender: myRole,
-        text: text,
-        isSystem: false,
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-      });
-
-      input.value = "";
-      checkInput();
-      syncMyStateToHost({ chatInput: "" });
-    }
-
-    // =========================================================================
-    // 終了画面：更新ボタンなしの通常リアルタイムチャット（感想戦）
-    // =========================================================================
-    function checkPostGameChatInput() {
-      const input = document.getElementById('postGameChatInput');
-      const sendBtn = document.getElementById('postGameSendBtn');
-      const counter = document.getElementById('postGameCharCount');
-      if (!input || !sendBtn || !counter) return;
-      counter.textContent = input.value.length;
-      sendBtn.disabled = (input.value.trim().length === 0 || input.value.length > 100);
-    }
-
-    function sendPostGameMessage() {
       if (!roomRef) return;
-      const input = document.getElementById('postGameChatInput');
+      if (currentPhase !== 'FINISHED' && myRole === 'HOST') return;
+
+      const input = document.getElementById('chatInput');
+      const maxLen = (currentPhase === 'FINISHED') ? 100 : 40;
       const text = input.value.trim();
-      if (!text || text.length > 100) return;
+      if (!text || text.length > maxLen) return;
 
       const senderName = (myRole === 'HOST') ? 'HOST' : myRole;
       const newMsgRef = roomRef.child('messages').push();
@@ -2013,60 +2084,47 @@
       });
 
       input.value = "";
-      checkPostGameChatInput();
+      checkInput();
+      if (currentPhase !== 'FINISHED') {
+        syncMyStateToHost({ chatInput: "" });
+      }
     }
 
-    function renderPostGameChatLog() {
-      const log = document.getElementById('postGameChatLog');
-      if (!log) return;
-      log.innerHTML = "";
-
-      masterMessages.forEach(m => {
-        const div = document.createElement('div');
-        div.className = `chat-msg ${m.isSystem ? 'system' : (m.sender === myRole ? 'mine' : '')}`;
-        div.textContent = m.isSystem ? m.text : `${m.sender}: ${m.text}`;
-        log.appendChild(div);
-      });
-      log.scrollTop = log.scrollHeight;
-    }
-
+    // =========================================================================
+    // 終了処理（解除成功時のPL画面ベース＋他PL視点切替＋リアルタイム感想戦）
+    // =========================================================================
     function endGame(reason) {
       currentPhase = 'FINISHED';
       currentSessionData.endTime = new Date().toISOString();
       currentSessionData.clearStatus = (reason === "CLEAR") ? "SUCCESS" : "TIMEOUT_21";
       saveSessionToStorage();
 
-      masterMessages.forEach(m => displayedMessageIds.add(m.id));
-      renderPostGameChatLog();
-
-      if (myRole === 'HOST') {
-        if (reason === "CLEAR") hostLog("【実験クリア】全ミッションが解除されました！", 'info');
-        else hostLog("【作戦時間終了】21:00を迎えました。", 'warn');
-
-        const urlBox = document.getElementById('testplayUrlList');
-        if (urlBox && generatedUrls.PL1) {
-          urlBox.style.display = "block";
-          urlBox.innerHTML = `
-            <b>テストプレイ用 各PL URL一覧:</b><br>
-            PL1: <a href="${generatedUrls.PL1}" target="_blank" style="color:var(--accent);">${generatedUrls.PL1}</a><br>
-            PL2: <a href="${generatedUrls.PL2}" target="_blank" style="color:var(--yellow);">${generatedUrls.PL2}</a><br>
-            PL3: <a href="${generatedUrls.PL3}" target="_blank" style="color:var(--purple);">${generatedUrls.PL3}</a>
-          `;
-        }
+      // 自分がPLの場合はそのPLの画面をそのままベースにし、視点切替ボタンで他PLも閲覧可能にする
+      if (myRole !== 'HOST') {
+        viewingRole = myRole;
       }
 
-      const title = document.getElementById('resultTitle');
-      const desc = document.getElementById('resultDesc');
+      const headline = document.getElementById('finishedHeadline');
       if (reason === "CLEAR") {
-        title.textContent = "🎉 全ミッション解除成功！";
-        title.style.color = "var(--green)";
-        desc.textContent = "お疲れ様でした。全てのミッションが解除されました。以下のチャットで感想戦を行い、事後アンケートにご回答ください。";
+        headline.textContent = "🎉 全ミッション解除成功！お疲れ様でした";
+        headline.style.color = "var(--green)";
+        if (myRole === 'HOST') hostLog("【実験クリア】全ミッションが解除されました！", 'info');
       } else {
-        title.textContent = "⌛ 作戦終了 (21:00)";
-        title.style.color = "var(--red)";
-        desc.textContent = "本日の作戦時間（21:00）が終了しました。以下のチャットで感想戦を行い、事後アンケートにご回答ください。";
+        headline.textContent = "⌛ 作戦時間終了 (21:00)";
+        headline.style.color = "var(--red)";
+        if (myRole === 'HOST') hostLog("【作戦時間終了】21:00を迎えました。", 'warn');
       }
-      setView('view-result');
+
+      document.querySelectorAll('#roleSwitcherBar .role-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `view-${viewingRole}`);
+      });
+
+      setView('view-game');
+      applyPhaseUI();
+      applyLayoutByRole();
+      renderManuals();
+      renderOtpPanel();
+      renderModules();
     }
 
     function copyRoleUrl(role) {
@@ -2182,7 +2240,7 @@
     }
 
     function sendBrowserNotification(sender, text) {
-      if (sender === myRole) return;
+      if (sender === myRole || currentPhase === 'FINISHED') return;
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification(`💬 [${sender}] からメッセージ`, { body: text });
       }
