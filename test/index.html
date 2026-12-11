@@ -2395,6 +2395,9 @@
         pl3CooldownRemaining = 0;
         refreshBtn.disabled = false;
         refreshBtn.textContent = "🔄 更新";
+        try {
+          localStorage.removeItem(getPl3CooldownStorageKey());
+        } catch (e) { }
         renderRoleConstraints();
         checkInput();
       } else if (currentPhase === 'DEFUSE') {
@@ -2417,6 +2420,7 @@
         document.getElementById('charMaxLimit').textContent = "40";
         renderRoleConstraints();
         checkInput();
+        restorePl3CooldownIfNeeded();
       } else if (currentPhase === 'FINISHED') {
         banner.classList.add('finished-banner');
         bannerTitle.textContent = "【ゲーム終了・感想戦】";
@@ -2445,6 +2449,9 @@
         masterMessages.forEach(m => displayedMessageIds.add(m.id));
         renderChatLog();
         checkInput();
+        try {
+          localStorage.removeItem(getPl3CooldownStorageKey());
+        } catch (e) { }
       }
     }
 
@@ -3155,26 +3162,64 @@
       updateUnreadBadges();
 
       if (myRole === 'PL3' && currentPhase !== 'PREPARE') {
-        startPl3Cooldown();
+        startPl3Cooldown(60);
       }
     }
 
-    function startPl3Cooldown() {
-      pl3CooldownRemaining = 60;
+    function getPl3CooldownStorageKey() {
+      return `pl3_chat_cooldown_${roomId || "default"}_${myRole || "PL3"}`;
+    }
+
+    function restorePl3CooldownIfNeeded() {
+      if (myRole !== 'PL3' || currentPhase === 'PREPARE' || currentPhase === 'FINISHED') return;
+      try {
+        const rawEndAt = localStorage.getItem(getPl3CooldownStorageKey());
+        if (!rawEndAt) return;
+        const endAt = Number(rawEndAt);
+        const remSec = Math.ceil((endAt - Date.now()) / 1000);
+        if (remSec > 0) {
+          startPl3Cooldown(remSec);
+        } else {
+          localStorage.removeItem(getPl3CooldownStorageKey());
+        }
+      } catch (e) { }
+    }
+
+    function startPl3Cooldown(remainingSec = 60) {
+      if (myRole !== 'PL3' || currentPhase === 'PREPARE') return;
+      const sec = Math.max(0, Math.ceil(remainingSec));
+      if (sec <= 0) return;
+
+      const endAt = Date.now() + sec * 1000;
+      try {
+        localStorage.setItem(getPl3CooldownStorageKey(), String(endAt));
+      } catch (e) { }
+
+      pl3CooldownRemaining = sec;
       const btn = document.getElementById('chatRefreshBtn');
-      btn.disabled = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `⏳ 残り${pl3CooldownRemaining}秒`;
+      }
 
       if (pl3CooldownTimer) clearInterval(pl3CooldownTimer);
       pl3CooldownTimer = setInterval(() => {
-        pl3CooldownRemaining--;
+        const rem = Math.ceil((endAt - Date.now()) / 1000);
+        pl3CooldownRemaining = Math.max(0, rem);
         if (pl3CooldownRemaining <= 0) {
           clearInterval(pl3CooldownTimer);
-          btn.disabled = false;
-          btn.textContent = "🔄 更新";
-        } else {
+          pl3CooldownTimer = null;
+          try {
+            localStorage.removeItem(getPl3CooldownStorageKey());
+          } catch (e) { }
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "🔄 更新";
+          }
+        } else if (btn) {
           btn.textContent = `⏳ 残り${pl3CooldownRemaining}秒`;
         }
-      }, 1000);
+      }, 250);
     }
 
     function sendMessage() {
