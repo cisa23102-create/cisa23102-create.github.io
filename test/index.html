@@ -1577,9 +1577,9 @@
     let roomMissCounts = { PL1: 0, PL2: 0, PL3: 0 };
     let missionClearTimes = { A: null, B: null, C: null };
     let playerAccess = {
-      PL1: { firstOpenedAt: null, lastOpenedAt: null },
-      PL2: { firstOpenedAt: null, lastOpenedAt: null },
-      PL3: { firstOpenedAt: null, lastOpenedAt: null }
+      PL1: { firstOpenedAt: null, lastOpenedAt: null, events: [] },
+      PL2: { firstOpenedAt: null, lastOpenedAt: null, events: [] },
+      PL3: { firstOpenedAt: null, lastOpenedAt: null, events: [] }
     };
 
     let pl3CooldownTimer = null;
@@ -1598,9 +1598,9 @@
       errorLogs: [],
       missionClearTimes: { A: null, B: null, C: null },
       playerAccess: {
-        PL1: { firstOpenedAt: null, lastOpenedAt: null },
-        PL2: { firstOpenedAt: null, lastOpenedAt: null },
-        PL3: { firstOpenedAt: null, lastOpenedAt: null }
+        PL1: { firstOpenedAt: null, lastOpenedAt: null, events: [] },
+        PL2: { firstOpenedAt: null, lastOpenedAt: null, events: [] },
+        PL3: { firstOpenedAt: null, lastOpenedAt: null, events: [] }
       },
       assignedManuals: assignedManualByRole
     };
@@ -1768,7 +1768,7 @@
           {
             tag: "モジュール B-2（パスワードを出す担当）",
             title: "決まったタイミングにボタンを押す",
-            text: "B-1から聞いた2桁の数字を入力して「パスワードを出す」ボタンを押します。<br>ただし、モジュールC-3に書かれた条件で押さないとエラーになります。<br>出た3桁の数字はB-3に入力する数字です。"
+            text: "B-1から聞いた2桁の数字を入力して「パスワードを出す」ボタンを押します。<br>ただし、モジュールB-3に書かれた条件で押さないとエラーになります。<br>出た3桁の数字はB-3に入力する数字です。"
           },
           {
             tag: "モジュール B-3（パスワードを打つ担当）",
@@ -2014,6 +2014,38 @@
       });
     }
 
+    let lastRecordedAccessEvent = { role: null, type: null, atMs: 0 };
+
+    function recordPlayerAccessEvent(role, type, reason = "") {
+      if (!roomRef || !role || !['PL1', 'PL2', 'PL3'].includes(role)) return;
+      const nowMs = Date.now();
+
+      if (
+        lastRecordedAccessEvent.role === role &&
+        lastRecordedAccessEvent.type === type &&
+        nowMs - lastRecordedAccessEvent.atMs < 1000
+      ) {
+        return;
+      }
+      lastRecordedAccessEvent = { role, type, atMs: nowMs };
+
+      const eventObj = {
+        type: type,
+        atMs: nowMs,
+        atISO: new Date(nowMs).toISOString(),
+        atJST: new Date(nowMs).toLocaleTimeString('ja-JP'),
+        reason: reason
+      };
+
+      const accessRef = roomRef.child(`playerAccess/${role}`);
+      accessRef.child('events').push(eventObj);
+
+      if (type === 'JOIN') {
+        accessRef.child('lastOpenedAt').set(nowMs);
+        accessRef.child('firstOpenedAt').transaction(cur => cur || nowMs);
+      }
+    }
+
     function initRoomAsPlayer(rId, role) {
       roomRef = db.ref(`rooms/${rId}`);
       currentSessionData.sessionId = rId;
@@ -2023,12 +2055,37 @@
           const initialState = generateInitialRoomState(rId);
           roomRef.set(initialState);
         }
-        const openedAt = Date.now();
+
         const presenceRef = roomRef.child(`presence/${role}`);
         presenceRef.set(true);
+
+        const nowMs = Date.now();
+        const disconnectEvent = {
+          type: "LEAVE",
+          atMs: nowMs,
+          atISO: new Date(nowMs).toISOString(),
+          atJST: new Date(nowMs).toLocaleTimeString('ja-JP'),
+          reason: "disconnect_or_close"
+        };
         presenceRef.onDisconnect().set(false);
-        roomRef.child(`playerAccess/${role}/lastOpenedAt`).set(openedAt);
-        roomRef.child(`playerAccess/${role}/firstOpenedAt`).transaction(cur => cur || openedAt);
+        roomRef.child(`playerAccess/${role}/events`).onDisconnect().push(disconnectEvent);
+
+        recordPlayerAccessEvent(role, "JOIN", "open_or_reload");
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            presenceRef.set(false);
+            recordPlayerAccessEvent(role, "LEAVE", "tab_hidden");
+          } else {
+            presenceRef.set(true);
+            recordPlayerAccessEvent(role, "JOIN", "tab_visible");
+          }
+        });
+
+        window.addEventListener('pagehide', () => {
+          presenceRef.set(false);
+          recordPlayerAccessEvent(role, "LEAVE", "pagehide");
+        });
 
         subscribeToRoomRealtime();
       });
@@ -2077,9 +2134,17 @@
         if (data.playerAccess) {
           ['PL1', 'PL2', 'PL3'].forEach(r => {
             const acc = data.playerAccess[r] || {};
+            const eventsArr = acc.events
+              ? Object.keys(acc.events)
+                  .map(k => acc.events[k])
+                  .filter(Boolean)
+                  .sort((a, b) => (a.atMs || 0) - (b.atMs || 0))
+              : ((playerAccess[r] && playerAccess[r].events) || []);
+
             playerAccess[r] = {
               firstOpenedAt: acc.firstOpenedAt || (playerAccess[r] && playerAccess[r].firstOpenedAt) || null,
-              lastOpenedAt: acc.lastOpenedAt || (playerAccess[r] && playerAccess[r].lastOpenedAt) || null
+              lastOpenedAt: acc.lastOpenedAt || (playerAccess[r] && playerAccess[r].lastOpenedAt) || null,
+              events: eventsArr
             };
           });
           currentSessionData.playerAccess = JSON.parse(JSON.stringify(playerAccess));
@@ -2403,7 +2468,8 @@
       } else if (currentPhase === 'DEFUSE') {
         const parityText = (bParityTarget === "even") ? "偶数" : "奇数";
         bannerTitle.textContent = "【解除フェイズ 進行中】";
-        bannerDesc.textContent = `マニュアルや自分の制限は上部からいつでも確認できます。(ミッションB条件: 分の1桁目が『${parityText}』)`;
+        bannerTitle.textContent = "【解除フェイズ 進行中】";
+        bannerDesc.textContent = "マニュアルや自分の制限は上部からいつでも確認できます。";
         readyBtn.style.display = "none";
         goTopBtn.style.display = "none";
         finishedPanel.style.display = "none";
@@ -3468,11 +3534,19 @@
           const entry = rawPlayerAccess[r] || {};
           const firstMs = entry.firstOpenedAt || null;
           const lastMs = entry.lastOpenedAt || null;
+          const eventsList = Array.isArray(entry.events) ? entry.events : [];
           acc[r] = {
             firstOpenedAtISO: firstMs ? new Date(firstMs).toISOString() : null,
             firstOpenedAtJST: firstMs ? new Date(firstMs).toLocaleTimeString('ja-JP') : null,
             lastOpenedAtISO: lastMs ? new Date(lastMs).toISOString() : null,
-            lastOpenedAtJST: lastMs ? new Date(lastMs).toLocaleTimeString('ja-JP') : null
+            lastOpenedAtJST: lastMs ? new Date(lastMs).toLocaleTimeString('ja-JP') : null,
+            joinCount: eventsList.filter(ev => ev.type === "JOIN").length,
+            events: eventsList.map(ev => ({
+              type: ev.type,
+              atJST: ev.atJST || (ev.atMs ? new Date(ev.atMs).toLocaleTimeString('ja-JP') : null),
+              atISO: ev.atISO || (ev.atMs ? new Date(ev.atMs).toISOString() : null),
+              reason: ev.reason || ""
+            }))
           };
           return acc;
         }, {});
