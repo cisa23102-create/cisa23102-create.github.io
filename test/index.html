@@ -2058,17 +2058,7 @@
 
         const presenceRef = roomRef.child(`presence/${role}`);
         presenceRef.set(true);
-
-        const nowMs = Date.now();
-        const disconnectEvent = {
-          type: "LEAVE",
-          atMs: nowMs,
-          atISO: new Date(nowMs).toISOString(),
-          atJST: new Date(nowMs).toLocaleTimeString('ja-JP'),
-          reason: "disconnect_or_close"
-        };
         presenceRef.onDisconnect().set(false);
-        roomRef.child(`playerAccess/${role}/events`).onDisconnect().push(disconnectEvent);
 
         recordPlayerAccessEvent(role, "JOIN", "open_or_reload");
 
