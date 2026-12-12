@@ -2046,7 +2046,45 @@
       }
     }
 
-    function initRoomAsPlayer(rId, role) {
+    let lastOnlineOfflineLog = { role: null, status: null, atMs: 0 };
+
+    function logPlayerOnlineStatus(role, isOnline, reason = "", audit = true) {
+      if (!roomRef || !role || !['PL1', 'PL2', 'PL3'].includes(role)) return;
+      const nowMs = Date.now();
+      const status = isOnline ? "ONLINE" : "OFFLINE";
+
+      if (
+        lastOnlineOfflineLog.role === role &&
+        lastOnlineOfflineLog.status === status &&
+        nowMs - lastOnlineOfflineLog.atMs < 1000
+      ) {
+        return;
+      }
+      lastOnlineOfflineLog = { role, status, atMs: nowMs };
+
+      const eventObj = {
+        status: status,
+        atMs: nowMs,
+        atISO: new Date(nowMs).toISOString(),
+        atJST: new Date(nowMs).toLocaleTimeString('ja-JP'),
+        reason: reason
+      };
+
+      const accessRef = roomRef.child(`playerAccess/${role}`);
+      accessRef.child('events').push(eventObj);
+
+      if (isOnline) {
+        accessRef.child('lastOpenedAt').set(nowMs);
+        accessRef.child('firstOpenedAt').transaction(cur => cur || nowMs);
+      }
+
+      if (audit) {
+        const label = isOnline ? "【オンライン】" : "【オフライン】";
+        const suffix = reason ? ` (${reason})` : "";
+        pushAuditLog(`${label}${role} が${isOnline ? "オンライン" : "オフライン"}になりました${suffix}`, isOnline ? 'info' : 'warn');
+      }
+    }
+function initRoomAsPlayer(rId, role) {
       roomRef = db.ref(`rooms/${rId}`);
       currentSessionData.sessionId = rId;
 
@@ -2056,25 +2094,35 @@
           roomRef.set(initialState);
         }
 
+        const nowMs = Date.now();
         const presenceRef = roomRef.child(`presence/${role}`);
         presenceRef.set(true);
         presenceRef.onDisconnect().set(false);
 
-        recordPlayerAccessEvent(role, "JOIN", "open_or_reload");
+        const disconnectKey = `disconnect_${nowMs}`;
+        roomRef.child(`playerAccess/${role}/events/${disconnectKey}`).onDisconnect().set({
+          status: "OFFLINE",
+          atMs: nowMs,
+          atISO: new Date(nowMs).toISOString(),
+          atJST: new Date(nowMs).toLocaleTimeString('ja-JP'),
+          reason: "onDisconnect"
+        });
+
+        logPlayerOnlineStatus(role, true, "open_or_reload", true);
 
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) {
             presenceRef.set(false);
-            recordPlayerAccessEvent(role, "LEAVE", "tab_hidden");
+            logPlayerOnlineStatus(role, false, "tab_hidden", true);
           } else {
             presenceRef.set(true);
-            recordPlayerAccessEvent(role, "JOIN", "tab_visible");
+            logPlayerOnlineStatus(role, true, "tab_visible", true);
           }
         });
 
         window.addEventListener('pagehide', () => {
           presenceRef.set(false);
-          recordPlayerAccessEvent(role, "LEAVE", "pagehide");
+          logPlayerOnlineStatus(role, false, "pagehide", true);
         });
 
         subscribeToRoomRealtime();
@@ -3530,9 +3578,10 @@
             firstOpenedAtJST: firstMs ? new Date(firstMs).toLocaleTimeString('ja-JP') : null,
             lastOpenedAtISO: lastMs ? new Date(lastMs).toISOString() : null,
             lastOpenedAtJST: lastMs ? new Date(lastMs).toLocaleTimeString('ja-JP') : null,
-            joinCount: eventsList.filter(ev => ev.type === "JOIN").length,
-            events: eventsList.map(ev => ({
-              type: ev.type,
+            onlineCount: eventsList.filter(ev => ev.status === "ONLINE").length,
+            offlineCount: eventsList.filter(ev => ev.status === "OFFLINE").length,
+            onlineOfflineEvents: eventsList.map(ev => ({
+              status: ev.status,
               atJST: ev.atJST || (ev.atMs ? new Date(ev.atMs).toLocaleTimeString('ja-JP') : null),
               atISO: ev.atISO || (ev.atMs ? new Date(ev.atMs).toISOString() : null),
               reason: ev.reason || ""
